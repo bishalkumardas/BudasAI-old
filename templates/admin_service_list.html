@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Service Requests — Admin{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3C83F6; --ink: #0a0f1e;
+        --text: #0f172a; --muted: #64748b;
+        --border: #e2e8f0; --bg: #F8FAFC;
+    }
+    body { background: var(--bg); }
+
+    .panel-header { background: var(--ink); padding: 36px 0 30px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .panel-header h1 { font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .panel-header p { color: rgba(255,255,255,.4); font-size: 13px; margin: 0; }
+
+    .filter-bar { background: #fff; border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .filter-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 14px; border-radius: 8px;
+        font-size: 12px; font-weight: 600; text-decoration: none;
+        border: 1px solid var(--border); color: var(--muted);
+        transition: all .15s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+        background: var(--blue); color: #fff; border-color: var(--blue);
+    }
+
+    .req-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04); }
+    .req-table thead tr { background: var(--bg); border-bottom: 2px solid var(--border); }
+    .req-table th { padding: 12px 16px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; text-align: left; }
+    .req-table td { padding: 14px 16px; font-size: 14px; color: var(--text); border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .req-table tbody tr:last-child td { border-bottom: none; }
+    .req-table tbody tr:hover td { background: #fafbff; }
+
+    .status-chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 10px; border-radius: 6px;
+        font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase;
+    }
+    .chip-submitted  { background: rgba(60,131,246,.1);  color: #2563eb; }
+    .chip-proposal   { background: rgba(245,158,11,.1);  color: #b45309; }
+    .chip-approved   { background: rgba(16,185,129,.1);  color: #065f46; }
+    .chip-payment    { background: rgba(245,158,11,.15); color: #92400e; }
+    .chip-inprogress { background: rgba(99,102,241,.1);  color: #4338ca; }
+    .chip-delivered  { background: rgba(16,185,129,.15); color: #047857; }
+    .chip-completed  { background: rgba(16,185,129,.2);  color: #065f46; }
+    .chip-rejected   { background: rgba(239,68,68,.1);   color: #b91c1c; }
+
+    .view-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: var(--blue); color: #fff;
+        font-size: 12px; font-weight: 700;
+        padding: 6px 12px; border-radius: 8px;
+        text-decoration: none; transition: all .2s;
+    }
+    .view-btn:hover { filter: brightness(1.1); color: #fff; }
+
+    .empty-state { text-align: center; padding: 64px 24px; color: var(--muted); }
+
+    @media(max-width:700px){ .req-table { font-size: 12px; } .req-table th,.req-table td { padding: 10px 10px; } }
+</style>
+
+<div class="panel-header">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h1><i class="bi bi-grid-3x3-gap me-2" style="color:#3C83F6"></i>Service Requests</h1>
+                <p>Admin Service Panel &nbsp;·&nbsp; Budasai Operations</p>
+            </div>
+            <a href="/admin/dashboard" style="color:rgba(255,255,255,.4);font-size:13px;text-decoration:none">
+                <i class="bi bi-arrow-left me-1"></i>Main Dashboard
+            </a>
+            <button onclick="pageRefresh()" title="Refresh list"
+                style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);padding:7px 16px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s"
+                onmouseover="this.style.background='rgba(60,131,246,.25)'" onmouseout="this.style.background='rgba(255,255,255,.08)'">
+                <i class="bi bi-arrow-clockwise" id="list-refresh-icon"></i> Refresh
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <div class="container d-flex flex-wrap gap-2">
+        <a href="/admin-service/requests" class="filter-btn {% if not filter_status %}active{% endif %}">All</a>
+        <a href="/admin-service/requests?status=REQUEST_SUBMITTED" class="filter-btn {% if filter_status=='REQUEST_SUBMITTED' %}active{% endif %}">Submitted</a>
+        <a href="/admin-service/requests?status=PROPOSAL_SENT" class="filter-btn {% if filter_status=='PROPOSAL_SENT' %}active{% endif %}">Proposal Sent</a>
+        <a href="/admin-service/requests?status=IN_PROGRESS" class="filter-btn {% if filter_status=='IN_PROGRESS' %}active{% endif %}">In Progress</a>
+        <a href="/admin-service/requests?status=DELIVERED" class="filter-btn {% if filter_status=='DELIVERED' %}active{% endif %}">Delivered</a>
+        <a href="/admin-service/requests?status=COMPLETED" class="filter-btn {% if filter_status=='COMPLETED' %}active{% endif %}">Completed</a>
+        <a href="/admin-service/requests?status=REJECTED" class="filter-btn {% if filter_status=='REJECTED' %}active{% endif %}">Rejected</a>
+    </div>
+</div>
+
+<div class="container" style="padding:28px 16px 60px">
+    {% if requests %}
+    <div style="overflow-x:auto;border-radius:14px">
+        <table class="req-table">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Company</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in requests %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600">{{ r.client_name }}</div>
+                        <div style="font-size:12px;color:var(--muted)">{{ r.email }}</div>
+                    </td>
+                    <td>{{ r.company or '—' }}</td>
+                    <td style="font-size:13px;max-width:160px">{{ r.service_type }}</td>
+                    <td>
+                        {% set s = r.status %}
+                        {% if s == 'REQUEST_SUBMITTED' %}<span class="status-chip chip-submitted">Submitted</span>
+                        {% elif s == 'PROPOSAL_SENT' %}<span class="status-chip chip-proposal">Proposal Sent</span>
+                        {% elif s == 'APPROVED' %}<span class="status-chip chip-approved">Approved</span>
+                        {% elif s == 'PAYMENT_PENDING' %}<span class="status-chip chip-payment">Payment</span>
+                        {% elif s == 'IN_PROGRESS' %}<span class="status-chip chip-inprogress">In Progress</span>
+                        {% elif s == 'DELIVERED' %}<span class="status-chip chip-delivered">Delivered</span>
+                        {% elif s == 'COMPLETED' %}<span class="status-chip chip-completed">Completed</span>
+                        {% elif s == 'REJECTED' %}<span class="status-chip chip-rejected">Rejected</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--muted);font-size:13px">{{ r.created_at[:10] }}</td>
+                    <td><a href="/admin-service/request/{{ r.id }}" class="view-btn"><i class="bi bi-eye"></i> View</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-inbox" style="font-size:40px;display:block;margin-bottom:14px"></i>
+        <p>No service requests found.</p>
+    </div>
+    {% endif %}
+</div>
+<script>
+function pageRefresh() {
+    var icon = document.getElementById('list-refresh-icon');
+    if (icon) { icon.style.transition='transform 0.5s'; icon.style.transform='rotate(360deg)'; }
+    setTimeout(function() { window.location.reload(); }, 300);
+}
+</script>
+{% endblock %}

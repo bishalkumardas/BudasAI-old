@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}Request Support - BUDASAI{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3c83f6;
+        --blue-dark: #2563eb;
+        --ink: #0a0f1e;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --bg: #f8fafc;
+        --green: #10b981;
+    }
+
+    .rs-hero {
+        background: linear-gradient(135deg, #0a0f1e 0%, #102447 100%);
+        position: relative;
+        overflow: hidden;
+        padding: 88px 0 56px;
+    }
+
+    .rs-hero::before {
+        content: '';
+        position: absolute; inset: 0;
+        background-image: linear-gradient(rgba(60,131,246,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(60,131,246,.06) 1px, transparent 1px);
+        background-size: 42px 42px;
+        pointer-events: none;
+    }
+
+    .rs-wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    .rs-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 6px 14px; border-radius: 999px;
+        background: rgba(60,131,246,.14); border: 1px solid rgba(60,131,246,.3);
+        color: #93c5fd; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+        margin-bottom: 18px;
+    }
+
+    .rs-title {
+        font-size: clamp(2.2rem, 5vw, 3.6rem);
+        font-weight: 800; color: white; letter-spacing: -1px; line-height: 1.08; margin-bottom: 14px;
+    }
+
+    .rs-title span { color: var(--blue); }
+    .rs-sub { max-width: 720px; color: rgba(255,255,255,.72); font-size: 16px; line-height: 1.8; margin-bottom: 26px; }
+    .rs-points { display: flex; flex-wrap: wrap; gap: 10px; }
+    .rs-point {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+        color: rgba(255,255,255,.86); padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    }
+
+    .rs-section { padding: 64px 0; background: var(--bg); }
+    .rs-head { text-align: center; max-width: 720px; margin: 0 auto 28px; }
+    .rs-label {
+        color: var(--blue); text-transform: uppercase; letter-spacing: 2px; font-size: 11px; font-weight: 800; margin-bottom: 10px;
+    }
+    .rs-heading { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; color: var(--text); margin-bottom: 10px; }
+    .rs-copy { color: var(--muted); line-height: 1.8; }
+
+    .rs-service-grid, .rs-plan-grid {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    }
+
+    .rs-card {
+        background: white; border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: 0 8px 30px rgba(15,23,42,.04);
+    }
+
+    .rs-icon { font-size: 28px; margin-bottom: 12px; }
+    .rs-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; color: var(--text); }
+    .rs-card p { color: var(--muted); line-height: 1.7; margin-bottom: 0; }
+
+    .rs-plan {
+        background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(15,23,42,.04);
+    }
+    .rs-plan-top { height: 4px; background: linear-gradient(90deg, #3c83f6, #10b981); }
+    .rs-plan-body { padding: 22px; }
+    .rs-plan-name { font-size: 18px; font-weight: 800; color: var(--text); }
+    .rs-plan-sub { font-size: 13px; color: var(--muted); margin: 6px 0 14px; min-height: 38px; }
+    .rs-plan-price { font-size: 26px; font-weight: 800; color: var(--ink); margin-bottom: 12px; }
+    .rs-plan-note { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .rs-plan ul { margin: 0; padding-left: 18px; color: var(--muted); }
+    .rs-plan li { margin-bottom: 8px; }
+    .rs-plan .btn-linkish {
+        display: inline-flex; margin-top: 16px; align-items: center; gap: 8px; text-decoration: none;
+        background: var(--blue); color: white; padding: 10px 14px; border-radius: 10px; font-weight: 700;
+    }
+
+    .rs-contact-wrap {
+        display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: start;
+    }
+
+    .rs-info-box, .rs-form-box {
+        background: white; border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+    }
+
+    .rs-info-item { display:flex; gap:12px; margin-bottom:16px; }
+    .rs-info-ico {
+        width: 42px; height: 42px; border-radius: 12px; background: #eff6ff; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+
+    .rs-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .rs-form-box label { display:block; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:6px; }
+    .rs-form-box input, .rs-form-box select, .rs-form-box textarea {
+        width:100%; padding:11px 14px; border-radius:10px; border:1.5px solid var(--border); outline:none; background:#fff;
+    }
+    .rs-form-box textarea { resize: vertical; }
+    .rs-submit {
+        width:100%; margin-top:16px; border:none; border-radius:12px; padding:13px 16px; background:var(--blue); color:white; font-weight:800;
+    }
+    .rs-submit:hover { background: var(--blue-dark); }
+    #support-form-message.success { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; }
+    #support-form-message.error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+
+    @media (max-width: 920px) {
+        .rs-service-grid, .rs-plan-grid, .rs-contact-wrap { grid-template-columns: 1fr; }
+        .rs-form-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<section class="rs-hero">
+    <div class="rs-wrap">
+        <div class="rs-pill"><i class="bi bi-briefcase"></i> Request Support</div>
+        <div class="rs-title">Human support for the work AI <span>still should not do alone</span>.</div>
+        <div class="rs-sub">
+            Use this page to request help with data cleanup, lead qualification, or human content enhancement. We support businesses through monthly retainers and scoped projects.
+        </div>
+        <div class="rs-points">
+            <div class="rs-point"><i class="bi bi-check2-circle"></i> Human-reviewed</div>
+            <div class="rs-point"><i class="bi bi-clock-history"></i> Faster turnaround</div>
+            <div class="rs-point"><i class="bi bi-shield-check"></i> Accuracy focused</div>
+            <div class="rs-point"><i class="bi bi-building"></i> Built for B2B teams</div>
+        </div>
+    </div>
+</section>
+
+<section class="rs-section">
+    <div class="rs-wrap">
+        <div class="rs-head">
+            <div class="rs-label">Core Services</div>
+            <div class="rs-heading">What Budasai handles</div>
+            <div class="rs-copy">These are the three paid service lines currently offered.</div>
+        </div>
+
+        <div class="rs-service-grid">
+            <div class="rs-card">
+                <div class="rs-icon">📊</div>
+                <h3>Data &amp; Business Operations</h3>
+                <p>Invoice tracking, quotation support, CRM cleanup, bookkeeping assistance, and data verification for busy teams.</p>
+            </div>
+            <div class="rs-card">
+                <div class="rs-icon">🎯</div>
+                <h3>Lead Filtering &amp; Qualification</h3>
+                <p>Filter real customers from spam, organize inbound requests, and focus the team on genuine prospects.</p>
+            </div>
+            <div class="rs-card">
+                <div class="rs-icon">✍️</div>
+                <h3>Human Content Enhancement</h3>
+                <p>Rewrite, fact-check, and polish AI-generated content so it sounds natural, credible, and client-ready.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="rs-section" style="padding-top:0;">
+    <div class="rs-wrap">
+        <div class="rs-head">
+            <div class="rs-label">Support Options</div>
+            <div class="rs-heading">Plans from the backend</div>
+            <div class="rs-copy">These options are loaded from the pricing plans table.</div>
+        </div>
+
+        <div class="rs-plan-grid">
+            {% for plan in plans if plan.is_active %}
+            <div class="rs-plan">
+                <div class="rs-plan-top"></div>
+                <div class="rs-plan-body">
+                    <div class="rs-plan-name">{{ plan.plan_heading }}</div>
+                    <div class="rs-plan-sub">{{ plan.plan_subheading }}</div>
+                    {% if plan.price_display is not none %}
+                    <div class="rs-plan-price">{{ symbol }}{{ plan.price_display }}</div>
+                    {% else %}
+                    <div class="rs-plan-price">Custom</div>
+                    {% endif %}
+                    <div class="rs-plan-note">{{ plan.price_note or 'Monthly or project-based support' }}</div>
+
+                    {% if plan.features_list_1 %}
+                    <ul>
+                        {% for feature in plan.features_list_1 %}
+                        <li>{{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+
+                    <a href="/plan-action/{{ plan.id }}" class="btn-linkish">{{ plan.button_text or 'Request Support' }} <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="rs-section" style="padding-top:0;">
+    <div class="rs-wrap">
+        <div class="rs-contact-wrap">
+            <div class="rs-info-box">
+                <div class="rs-label">Tell us what you need</div>
+                <div class="rs-heading" style="font-size:1.8rem;">Service request</div>
+                <p class="rs-copy" style="margin-bottom:20px;">Share your company, the kind of support needed, and the bottleneck you want solved.</p>
+
+                <div class="rs-info-item">
+                    <div class="rs-info-ico">📧</div>
+                    <div>
+                        <strong>Email</strong><br>
+                        <span style="color:var(--muted);">contact@budasai.com</span>
+                    </div>
+                </div>
+                <div class="rs-info-item">
+                    <div class="rs-info-ico">⏱️</div>
+                    <div>
+                        <strong>Reply time</strong><br>
+                        <span style="color:var(--muted);">Usually within 1 business day</span>
+                    </div>
+                </div>
+                <div class="rs-info-item">
+                    <div class="rs-info-ico">🌍</div>
+                    <div>
+                        <strong>Coverage</strong><br>
+                        <span style="color:var(--muted);">Remote-first support for businesses worldwide</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rs-form-box">
+                <div id="support-form-message" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:10px;font-size:13px;font-weight:700;"></div>
+                <form id="support-request-form" action="/contact" method="POST">
+                    <div class="rs-form-grid">
+                        <div>
+                            <label>Name</label>
+                            <input type="text" name="name" placeholder="Your name" required>
+                        </div>
+                        <div>
+                            <label>Email</label>
+                            <input type="email" name="email" placeholder="you@company.com" required>
+                        </div>
+                    </div>
+                    <div class="rs-form-grid" style="margin-top:14px;">
+                        <div>
+                            <label>Company</label>
+                            <input type="text" name="company" placeholder="Company name">
+                        </div>
+                        <div>
+                            <label>Service Needed</label>
+                            <select name="service_needed" required>
+                                <option value="">Select a service</option>
+                                <option value="Data & Business Operations">Data &amp; Business Operations</option>
+                                <option value="Lead Filtering & Customer Qualification">Lead Filtering &amp; Customer Qualification</option>
+                                <option value="Human Content Enhancement">Human Content Enhancement</option>
+                                <option value="Custom / Not Sure Yet">Custom / Not Sure Yet</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <label>Message</label>
+                        <textarea name="message" rows="5" placeholder="Example: We need help cleaning CRM data, filtering inbound leads, or improving AI-written content." required></textarea>
+                    </div>
+                    <button class="rs-submit" type="submit"><span class="btn-text">Send Support Request</span><span class="btn-loading" style="display:none;">Sending...</span></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    const supportForm = document.getElementById('support-request-form');
+    const supportMsg = document.getElementById('support-form-message');
+    const supportSubmit = supportForm ? supportForm.querySelector('button[type="submit"]') : null;
+    const supportBtnText = supportSubmit ? supportSubmit.querySelector('.btn-text') : null;
+    const supportBtnLoading = supportSubmit ? supportSubmit.querySelector('.btn-loading') : null;
+    let supportBusy = false;
+
+    function supportShow(type, text) {
+        if (!supportMsg) return;
+        supportMsg.className = type;
+        supportMsg.textContent = text;
+        supportMsg.style.display = 'block';
+    }
+
+    if (supportForm && supportSubmit) {
+        supportForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (supportBusy) return;
+            supportBusy = true;
+            supportSubmit.disabled = true;
+            if (supportBtnText) supportBtnText.style.display = 'none';
+            if (supportBtnLoading) supportBtnLoading.style.display = 'inline';
+
+            try {
+                const resp = await fetch('/contact', { method: 'POST', body: new FormData(supportForm) });
+                const data = await resp.json();
+                if (data.success) {
+                    supportShow('success', data.message || 'Support request sent successfully.');
+                    supportForm.reset();
+                } else {
+                    supportShow('error', data.message || 'Unable to submit right now.');
+                }
+            } catch (err) {
+                supportShow('error', 'Unexpected error. Please try again later.');
+            } finally {
+                supportBusy = false;
+                supportSubmit.disabled = false;
+                if (supportBtnText) supportBtnText.style.display = 'inline';
+                if (supportBtnLoading) supportBtnLoading.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

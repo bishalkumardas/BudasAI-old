@@ -30,14 +30,14 @@ async def load_currency_rates():
     Fetch currency rates from Google Sheet (CSV) once per day.
     """
     try:
-        print(f"🔵 [LOAD_CURRENCY_RATES] Checking cache...")
+        print("[LOAD_CURRENCY_RATES] Checking cache...")
         now = time.time()
 
         if _cache["rates"] and now - _cache["timestamp"] < CACHE_TTL:
-            print(f"✅ [LOAD_CURRENCY_RATES] Using cached rates")
+            print("[LOAD_CURRENCY_RATES] Using cached rates")
             return _cache["rates"]
 
-        print(f"🔵 [LOAD_CURRENCY_RATES] Cache miss or expired")
+        print("[LOAD_CURRENCY_RATES] Cache miss or expired")
 
         # Default rates as fallback
         default_rates = {
@@ -47,18 +47,18 @@ async def load_currency_rates():
         }
 
         if not SHEET_CSV_URL:
-            print(f"⚠️ [LOAD_CURRENCY_RATES] No SHEET_CSV_URL configured, using defaults")
+            print("[WARN] [LOAD_CURRENCY_RATES] No SHEET_CSV_URL configured, using defaults")
             _cache["rates"] = default_rates
             _cache["timestamp"] = now
             return default_rates
 
         try:
-            print(f"🔵 [LOAD_CURRENCY_RATES] Fetching from Google Sheet...")
+            print("[LOAD_CURRENCY_RATES] Fetching from Google Sheet...")
             async with httpx.AsyncClient(follow_redirects=True) as client:
                 resp = await client.get(SHEET_CSV_URL, timeout=10.0)
                 resp.raise_for_status()
             
-            print(f"🔵 [LOAD_CURRENCY_RATES] Parsing CSV...")
+            print("[LOAD_CURRENCY_RATES] Parsing CSV...")
             lines = resp.text.splitlines()
             headers = lines[0].split(",")
 
@@ -76,16 +76,16 @@ async def load_currency_rates():
             _cache["rates"] = rates
             _cache["timestamp"] = now
 
-            print(f"✅ [LOAD_CURRENCY_RATES] Successfully loaded: {rates}")
+            print(f"[OK] [LOAD_CURRENCY_RATES] Successfully loaded: {rates}")
             return rates
         except Exception as e:
-            print(f"⚠️ [LOAD_CURRENCY_RATES] Failed to fetch: {type(e).__name__}: {str(e)}")
-            print(f"🔵 [LOAD_CURRENCY_RATES] Using default rates as fallback")
+            print(f"[WARN] [LOAD_CURRENCY_RATES] Failed to fetch: {type(e).__name__}: {str(e)}")
+            print("[LOAD_CURRENCY_RATES] Using default rates as fallback")
             _cache["rates"] = default_rates
             _cache["timestamp"] = now
             return default_rates
     except Exception as e:
-        print(f"❌ [LOAD_CURRENCY_RATES] Unexpected error: {type(e).__name__}: {str(e)}")
+        print(f"[ERROR] [LOAD_CURRENCY_RATES] Unexpected error: {type(e).__name__}: {str(e)}")
         import traceback
         traceback.print_exc()
         

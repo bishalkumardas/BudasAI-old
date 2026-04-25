@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Client Dashboard — BUDASAI{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3C83F6;
+        --blue-dark: #2563eb;
+        --ink: #0a0f1e;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --bg: #F8FAFC;
+        --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+    }
+
+    /* HERO */
+    .cd-hero {
+        background: var(--ink);
+        padding: 80px 0 72px;
+        position: relative; overflow: hidden;
+    }
+    .cd-hero::before {
+        content: '';
+        position: absolute; inset: 0;
+        background-image:
+            linear-gradient(rgba(60,131,246,.07) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(60,131,246,.07) 1px, transparent 1px);
+        background-size: 44px 44px;
+        pointer-events: none;
+    }
+    .cd-hero-inner { position: relative; z-index: 2; text-align: center; }
+    .cd-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(60,131,246,.18); border: 1px solid rgba(60,131,246,.35);
+        color: #93c5fd; font-size: 11px; font-weight: 700;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        padding: 6px 16px; border-radius: 20px; margin-bottom: 24px;
+    }
+    .cd-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 8px var(--blue); animation: blink 2s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .cd-hero h1 { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 800; color: #fff; letter-spacing: -1px; line-height: 1.1; margin-bottom: 16px; }
+    .cd-hero h1 span { color: var(--blue); }
+    .cd-hero p { font-size: 16px; color: rgba(255,255,255,.5); max-width: 520px; margin: 0 auto; line-height: 1.75; }
+
+    /* FORM CARD */
+    .form-section { padding: 60px 0 80px; background: var(--bg); }
+
+    .form-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 40px 40px;
+        max-width: 660px;
+        margin: 0 auto;
+        box-shadow: var(--shadow);
+    }
+
+    .form-card h2 { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    .form-card .sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+    .field-group { margin-bottom: 18px; }
+    .field-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; display: block; }
+    .field-input {
+        width: 100%; padding: 11px 14px;
+        border: 1px solid var(--border); border-radius: 10px;
+        font-size: 14px; color: var(--text);
+        outline: none; transition: border-color .2s, box-shadow .2s;
+        background: var(--bg);
+    }
+    .field-input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px rgba(60,131,246,.08); }
+    .field-input::placeholder { color: #c4c9d4; }
+    textarea.field-input { resize: vertical; min-height: 120px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width:540px){ .two-col { grid-template-columns: 1fr; } .form-card { padding: 28px 20px; } }
+
+    .submit-btn {
+        width: 100%; padding: 14px;
+        background: var(--blue); color: #fff;
+        font-size: 15px; font-weight: 700;
+        border: none; border-radius: 12px; cursor: pointer;
+        transition: all .2s; margin-top: 8px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .submit-btn:hover { background: var(--blue-dark); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(60,131,246,.35); }
+
+    /* LOOKUP SECTION */
+    .lookup-section { padding: 0 0 80px; background: var(--bg); }
+    .lookup-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px 40px;
+        max-width: 660px;
+        margin: 0 auto;
+        box-shadow: var(--shadow);
+    }
+    .lookup-card h3 { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .lookup-card p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .lookup-row { display: flex; gap: 10px; }
+    .lookup-input {
+        flex: 1; padding: 11px 14px;
+        border: 1px solid var(--border); border-radius: 10px;
+        font-size: 13px; color: var(--text);
+        outline: none; transition: border-color .2s;
+        font-family: 'JetBrains Mono', monospace;
+        background: var(--bg);
+    }
+    .lookup-input:focus { border-color: var(--blue); background: #fff; }
+    .lookup-btn {
+        padding: 11px 20px;
+        background: var(--ink); color: #fff;
+        font-size: 13px; font-weight: 700;
+        border: none; border-radius: 10px; cursor: pointer;
+        transition: all .2s; white-space: nowrap;
+    }
+    .lookup-btn:hover { background: var(--blue); }
+
+    /* HOW IT WORKS */
+    .how-section { padding: 60px 0; background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 800px; margin: 32px auto 0; }
+    @media(max-width:620px){ .how-grid { grid-template-columns: 1fr; } }
+    .how-step { text-align: center; padding: 24px 16px; }
+    .how-num { width: 44px; height: 44px; border-radius: 50%; background: rgba(60,131,246,.1); color: var(--blue); font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+    .how-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .how-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    /* ── PROJECT HISTORY TABLE ── */
+    .requests-section { padding: 0 0 80px; background: var(--bg); }
+    .tbl-wrap { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:#fff; overflow-x:auto; }
+    .requests-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 640px; }
+    .requests-table thead tr { background: var(--bg); border-bottom: 2px solid var(--border); }
+    .requests-table th {
+        padding: 12px 14px; font-size: 11px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: .7px; color: var(--muted);
+        text-align: left; white-space: nowrap;
+    }
+    .requests-table td { padding: 13px 14px; font-size: 13px; color: var(--text); border-bottom: 1px solid var(--border); vertical-align: middle; overflow: hidden; }
+    .requests-table tbody tr:last-child td { border-bottom: none; }
+    .requests-table tbody tr:hover { background: rgba(60,131,246,.03); }
+    .desc-div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; width: 100%; display: block; }
+    .view-btn {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: var(--blue); color: #fff;
+        font-size: 12px; font-weight: 700; padding: 6px 14px;
+        border-radius: 8px; text-decoration: none; white-space: nowrap;
+        transition: filter .15s;
+    }
+    .view-btn:hover { filter: brightness(1.1); color: #fff; }
+    .empty-state {
+        text-align: center; padding: 48px 24px;
+        color: var(--muted); font-size: 14px;
+        background: #fff; border-radius: 16px;
+        border: 1px solid var(--border);
+    }
+
+    /* ── STATUS CHIPS ── */
+    .status-chip {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 11px; font-weight: 700; letter-spacing: .4px;
+        text-transform: uppercase; padding: 3px 10px; border-radius: 20px;
+        white-space: nowrap;
+    }
+    .chip-submitted  { background:rgba(60,131,246,.1);  color:#1d4ed8; border:1px solid rgba(60,131,246,.2); }
+    .chip-proposal   { background:rgba(245,158,11,.1);  color:#b45309; border:1px solid rgba(245,158,11,.2); }
+    .chip-approved   { background:rgba(16,185,129,.1);  color:#065f46; border:1px solid rgba(16,185,129,.2); }
+    .chip-payment    { background:rgba(245,158,11,.15); color:#92400e; border:1px solid rgba(245,158,11,.3); }
+    .chip-progress   { background:rgba(99,102,241,.1);  color:#3730a3; border:1px solid rgba(99,102,241,.2); }
+    .chip-delivered  { background:rgba(16,185,129,.15); color:#065f46; border:1px solid rgba(16,185,129,.3); }
+    .chip-completed  { background:rgba(16,185,129,.2);  color:#064e3b; border:1px solid rgba(16,185,129,.4); }
+    .chip-rejected   { background:rgba(239,68,68,.1);   color:#991b1b; border:1px solid rgba(239,68,68,.2); }
+</style>
+
+<!-- HERO -->
+<div class="cd-hero">
+    <div class="container">
+        <div class="cd-hero-inner">
+            <div class="cd-pill"><span class="cd-pill-dot"></span> Client Portal</div>
+            <h1>Start Your <span>Project</span><br>with Budasai</h1>
+            <p>Submit your service request below and our team will review it and send you a tailored proposal within 24 hours.</p>
+        </div>
+    </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="how-section">
+    <div class="container text-center">
+        <p style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue);margin-bottom:8px">How It Works</p>
+        <h2 style="font-size:1.6rem;font-weight:800;color:var(--text);letter-spacing:-.5px">Simple. Transparent. Trackable.</h2>
+        <div class="how-grid">
+            <div class="how-step">
+                <div class="how-num">1</div>
+                <div class="how-title">Submit Request</div>
+                <div class="how-desc">Fill in the form with your project details and requirements.</div>
+            </div>
+            <div class="how-step">
+                <div class="how-num">2</div>
+                <div class="how-title">Get a Proposal</div>
+                <div class="how-desc">We review and send a scoped proposal with pricing and timeline.</div>
+            </div>
+            <div class="how-step">
+                <div class="how-num">3</div>
+                <div class="how-title">Track Progress</div>
+                <div class="how-desc">Log in to your project dashboard to see real-time updates and deliverables.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- REQUEST FORM -->
+<div class="form-section">
+    <div class="container">
+        <div class="form-card">
+            <h2>Submit a Service Request</h2>
+            <p class="sub">Logged in as <strong>{{ user_email }}</strong>. Tell us about your project and we'll get back to you within 24 hours.</p>
+
+            <form method="post" action="/request">
+                <div class="two-col">
+                    <div class="field-group">
+                        <label class="field-label">Your Name *</label>
+                        <input type="text" name="client_name" class="field-input" placeholder="Jane Smith" required>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Company / Organisation</label>
+                        <input type="text" name="company" class="field-input" placeholder="Acme Corp (optional)">
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Service Required *</label>
+                    <select name="service_type" class="field-input" required>
+                        <option value="" disabled selected>Select a service...</option>
+                        <option value="Data & Business Operations">Data &amp; Business Operations</option>
+                        <option value="Lead Filtering & Customer Qualification">Lead Filtering &amp; Customer Qualification</option>
+                        <option value="Human Content Enhancement">Human Content Enhancement</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label class="field-label">Project Description *</label>
+                    <textarea name="description" class="field-input" placeholder="Describe your project, goals, volume, and any relevant context..." required></textarea>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <i class="bi bi-send"></i> Submit Request
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MY REQUESTS -->
+<div class="requests-section" id="my-requests">
+    <div class="container">
+        <div style="max-width:860px;margin:0 auto">
+            <p style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue);margin-bottom:8px">Your Requests</p>
+            <h2 style="font-size:1.5rem;font-weight:800;color:var(--text);letter-spacing:-.5px;margin-bottom:24px">Project History</h2>
+            {% if my_requests %}
+            <div class="tbl-wrap">
+                <table class="requests-table">
+                    <colgroup>
+                        <col style="width:22%">
+                        <col style="width:26%">
+                        <col style="width:18%">
+                        <col style="width:12%">
+                        <col style="width:20%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Description</th>
+                            <th style="text-align:center">Status</th>
+                            <th>Submitted</th>
+                            <th>Project Link</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for req in my_requests %}
+                    {% set sc = {
+                        'REQUEST_SUBMITTED': 'submitted',
+                        'PROPOSAL_SENT': 'proposal',
+                        'APPROVED': 'approved',
+                        'PAYMENT_PENDING': 'payment',
+                        'IN_PROGRESS': 'progress',
+                        'DELIVERED': 'delivered',
+                        'COMPLETED': 'completed',
+                        'REJECTED': 'rejected'
+                    } %}
+                    <tr>
+                        <td style="font-weight:600">{{ req.service_type }}</td>
+                        <td><div class="desc-div">{{ req.description }}</div></td>
+                        <td style="text-align:center">
+                            <span class="status-chip chip-{{ sc.get(req.status, 'submitted') }}">
+                                {{ req.status.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                        <td style="color:var(--muted);white-space:nowrap">{{ req.created_at[:10] }}</td>
+                        <td><a href="/request/{{ req.id }}" class="view-btn"><i class="bi bi-box-arrow-up-right"></i> Open Project</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox" style="font-size:2.5rem;display:block;margin-bottom:12px;color:var(--border)"></i>
+                No requests yet. Submit your first one above.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

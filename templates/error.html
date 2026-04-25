@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ title }} | BUDASAI{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3C83F6; --ink: #0a0f1e;
+        --text: #0f172a; --muted: #64748b;
+        --border: #e2e8f0; --bg: #F8FAFC;
+        --red: #ef4444;
+    }
+
+    .error-wrap {
+        min-height: 80vh;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        padding: 60px 24px; text-align: center;
+        background: var(--bg);
+    }
+
+    /* Animated sad face */
+    .sad-face {
+        position: relative; width: 120px; height: 120px; margin: 0 auto 32px;
+    }
+    .sad-circle {
+        width: 120px; height: 120px; border-radius: 50%;
+        background: rgba(239,68,68,.08); border: 3px solid rgba(239,68,68,.2);
+        display: flex; align-items: center; justify-content: center;
+        animation: float 3s ease-in-out infinite;
+    }
+    .sad-emoji { font-size: 56px; line-height: 1; animation: wobble 4s ease-in-out infinite; }
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50%       { transform: translateY(-10px); }
+    }
+    @keyframes wobble {
+        0%, 100% { transform: rotate(0deg); }
+        25%       { transform: rotate(-8deg); }
+        75%       { transform: rotate(8deg); }
+    }
+
+    /* Falling dots decoration */
+    .dot-rain {
+        position: absolute; top: -10px; left: 0; right: 0;
+        display: flex; justify-content: center; gap: 10px; pointer-events: none;
+    }
+    .dot-rain span {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: rgba(239,68,68,.3);
+        animation: fall 2s ease-in infinite;
+    }
+    .dot-rain span:nth-child(1) { animation-delay: 0s; }
+    .dot-rain span:nth-child(2) { animation-delay: .4s; }
+    .dot-rain span:nth-child(3) { animation-delay: .8s; }
+    .dot-rain span:nth-child(4) { animation-delay: 1.2s; }
+    @keyframes fall {
+        0%   { opacity: 0; transform: translateY(-20px); }
+        30%  { opacity: 1; }
+        100% { opacity: 0; transform: translateY(30px); }
+    }
+
+    .error-code {
+        font-size: clamp(4rem, 10vw, 7rem); font-weight: 900;
+        color: transparent;
+        background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+        -webkit-background-clip: text; background-clip: text;
+        line-height: 1; margin-bottom: 8px;
+        letter-spacing: -4px;
+    }
+    .error-title {
+        font-size: clamp(1.2rem, 3vw, 1.8rem); font-weight: 800;
+        color: var(--text); margin-bottom: 12px;
+    }
+    .error-message {
+        font-size: 15px; color: var(--muted);
+        max-width: 480px; margin: 0 auto 36px;
+        line-height: 1.75;
+    }
+
+    .error-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn-home {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--ink); color: #fff;
+        font-size: 14px; font-weight: 700;
+        padding: 12px 24px; border-radius: 12px;
+        text-decoration: none; transition: all .2s;
+    }
+    .btn-home:hover { background: var(--blue); color: #fff; transform: translateY(-2px); }
+    .btn-back {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: transparent; color: var(--muted);
+        font-size: 14px; font-weight: 600;
+        padding: 12px 24px; border-radius: 12px;
+        text-decoration: none; border: 1px solid var(--border);
+        transition: all .2s;
+    }
+    .btn-back:hover { border-color: var(--blue); color: var(--blue); }
+
+    .help-links {
+        margin-top: 48px; padding-top: 32px;
+        border-top: 1px solid var(--border);
+        display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+    }
+    .help-links a {
+        font-size: 13px; color: var(--muted); text-decoration: none;
+        display: inline-flex; align-items: center; gap: 5px;
+        transition: color .15s;
+    }
+    .help-links a:hover { color: var(--blue); }
+</style>
+
+<div class="error-wrap">
+
+    <!-- Animated sad face -->
+    <div class="sad-face">
+        <div class="dot-rain">
+            <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="sad-circle">
+            <div class="sad-emoji">😞</div>
+        </div>
+    </div>
+
+    <div class="error-code">{{ code }}</div>
+    <div class="error-title">{{ title }}</div>
+    <p class="error-message">{{ message }}</p>
+
+    <div class="error-actions">
+        <a href="/" class="btn-home"><i class="bi bi-house-fill"></i> Go Home</a>
+        <a href="javascript:history.back()" class="btn-back"><i class="bi bi-arrow-left"></i> Go Back</a>
+    </div>
+
+    <!-- Quick navigation links -->
+    <div class="help-links">
+        <a href="/client-dashboard"><i class="bi bi-grid-1x2"></i> Client Dashboard</a>
+        <a href="/products"><i class="bi bi-briefcase"></i> Services</a>
+        <a href="/about#contact-section"><i class="bi bi-envelope"></i> Contact Us</a>
+        <a href="/about"><i class="bi bi-info-circle"></i> About</a>
+    </div>
+
+</div>
+{% endblock %}

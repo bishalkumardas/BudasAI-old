@@ -1059,9 +1059,6 @@
         <button class="nav-item" onclick="goPage('pricing')">
             <i class="bi bi-cash-stack"></i> Pricing Plans
         </button>
-        <button class="nav-item" onclick="goPage('workflow')">
-            <i class="bi bi-diagram-3"></i> Premium Workflow Builder
-        </button>
         <div class="nav-section-label">Users</div>
         <button class="nav-item" onclick="goPage('users')">
             <i class="bi bi-people"></i> Manage Users
@@ -1070,6 +1067,10 @@
         <button class="nav-item" onclick="goPage('settings')">
             <i class="bi bi-gear"></i> Site Settings
         </button>
+        <div class="nav-section-label">Service Panel</div>
+        <a href="/admin-service/requests" class="nav-item" style="text-decoration:none">
+            <i class="bi bi-briefcase"></i> Service Requests
+        </a>
     </nav>
     <div class="sidebar-footer">
         <a href="/admin/logout" class="logout-link">
@@ -1941,11 +1942,7 @@
                                         data-website="{{ tool.details.website or '' }}"
                                         data-founders="{{ tool.details.founders or '' }}"
                                         data-about="{{ tool.details.about or '' }}"
-                                        data-mmlu-score="{{ tool.details.mmlu_score or '' }}"
-                                        data-humaneval-score="{{ tool.details.humaneval_score or '' }}"
-                                        data-gsm8k-score="{{ tool.details.gsm8k_score or '' }}"
-                                        data-hellaswag-score="{{ tool.details.hellaswag_score or '' }}"
-                                        data-truthfulqa-score="{{ tool.details.truthfulqa_score or '' }}"
+                                        data-benchmarks='{{ tool.details.benchmarks | tojson | safe }}'
                                         data-pros='{{ tool.details.pros | tojson | safe }}'
                                         data-cons='{{ tool.details.cons | tojson | safe }}'
                                         data-pricing='{{ tool.details.pricing | tojson | safe }}'
@@ -2026,14 +2023,16 @@
                             </button>
 
                             <div style="margin:8px 0 14px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#0ea5e9;border-bottom:1.5px solid #e0f2fe;padding-bottom:8px;display:flex;align-items:center;gap:8px">
-                                <i class="bi bi-beaker"></i> Benchmark Performance (0-10)
+                                <i class="bi bi-beaker"></i> Benchmarks JSON
                             </div>
-                            <div class="form-grid-2">
-                                <div class="form-group"><label>MMLU</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="mmlu_score" id="info-mmlu-score" placeholder="e.g. 9.2"></div>
-                                <div class="form-group"><label>HumanEval</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="humaneval_score" id="info-humaneval-score" placeholder="e.g. 7.8"></div>
-                                <div class="form-group"><label>GSM8K</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="gsm8k_score" id="info-gsm8k-score" placeholder="e.g. 8.9"></div>
-                                <div class="form-group"><label>HellaSwag</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="hellaswag_score" id="info-hellaswag-score" placeholder="e.g. 9.0"></div>
-                                <div class="form-group"><label>TruthfulQA</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="truthfulqa_score" id="info-truthfulqa-score" placeholder="e.g. 8.8"></div>
+                            <div class="form-group form-full">
+                                <label>Benchmarks</label>
+                                <textarea class="form-control" name="benchmarks_json" id="info-benchmarks-json" rows="6" placeholder='{
+  "MMLU": 9.2,
+  "HumanEval": 8.5,
+  "GPQA": 8.1
+}'></textarea>
+                                <div style="font-size:11px;color:var(--muted2);margin-top:5px">Use a JSON object with benchmark name and score. You can add any benchmark name you want.</div>
                             </div>
 
                             <div class="btn-row">
@@ -2072,11 +2071,7 @@
                                             data-website="{{ tool.details.website or '' }}"
                                             data-founders="{{ tool.details.founders or '' }}"
                                             data-about="{{ tool.details.about or '' }}"
-                                            data-mmlu-score="{{ tool.details.mmlu_score or '' }}"
-                                            data-humaneval-score="{{ tool.details.humaneval_score or '' }}"
-                                            data-gsm8k-score="{{ tool.details.gsm8k_score or '' }}"
-                                            data-hellaswag-score="{{ tool.details.hellaswag_score or '' }}"
-                                            data-truthfulqa-score="{{ tool.details.truthfulqa_score or '' }}"
+                                            data-benchmarks='{{ tool.details.benchmarks | tojson | safe }}'
                                             data-pros='{{ tool.details.pros | tojson | safe }}'
                                             data-cons='{{ tool.details.cons | tojson | safe }}'
                                             data-pricing='{{ tool.details.pricing | tojson | safe }}'>
@@ -2150,14 +2145,16 @@
                                 </button>
 
                                 <div style="margin:8px 0 14px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#0ea5e9;border-bottom:1.5px solid #e0f2fe;padding-bottom:8px;display:flex;align-items:center;gap:8px">
-                                    <i class="bi bi-beaker"></i> Benchmark Performance (0-10)
+                                    <i class="bi bi-beaker"></i> Benchmarks JSON
                                 </div>
-                                <div class="form-grid-2">
-                                    <div class="form-group"><label>MMLU</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="mmlu_score" id="edit-details-mmlu-score"></div>
-                                    <div class="form-group"><label>HumanEval</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="humaneval_score" id="edit-details-humaneval-score"></div>
-                                    <div class="form-group"><label>GSM8K</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="gsm8k_score" id="edit-details-gsm8k-score"></div>
-                                    <div class="form-group"><label>HellaSwag</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="hellaswag_score" id="edit-details-hellaswag-score"></div>
-                                    <div class="form-group"><label>TruthfulQA</label><input type="number" step="0.1" min="0" max="10" class="form-control" name="truthfulqa_score" id="edit-details-truthfulqa-score"></div>
+                                <div class="form-group form-full">
+                                    <label>Benchmarks</label>
+                                    <textarea class="form-control" name="benchmarks_json" id="edit-details-benchmarks-json" rows="6" placeholder='{
+  "MMLU": 9.2,
+  "HumanEval": 8.5,
+  "GPQA": 8.1
+}'></textarea>
+                                    <div style="font-size:11px;color:var(--muted2);margin-top:5px">Use a JSON object with benchmark name and score. You can add or remove any benchmark freely.</div>
                                 </div>
 
                                 <div class="btn-row">
@@ -2535,7 +2532,7 @@
                                         <option value="/download-guide">Download Free PDF (signed URL flow)</option>
                                         <option value="/product-detail">/product-detail</option>
                                         <option value="/premium">/premium</option>
-                                        <option value="/about#contact-section" selected>/about#contact-section</option>
+                                        <option value="/premium" selected>/premium</option>
                                         <option value="__custom__">Custom URL</option>
                                     </select>
                                 </div>
@@ -2648,7 +2645,7 @@
                                         data-features-list-2='{{ plan.features_list_2 | tojson | safe }}'
                                         data-button-text="{{ plan.button_text or '' }}"
                                         data-price-note="{{ plan.price_note or '' }}"
-                                        data-button-url="{{ plan.button_url or '/about#contact-section' }}"
+                                        data-button-url="{{ plan.button_url or '/premium' }}"
                                         data-show-terms="{{ plan.show_terms }}"
                                         data-is-popular="{{ plan.is_popular }}"
                                         data-display-order="{{ plan.display_order or 0 }}"
@@ -2676,7 +2673,7 @@
                                         <option value="/download-guide">Download Free PDF (signed URL flow)</option>
                                         <option value="/product-detail">/product-detail</option>
                                         <option value="/premium">/premium</option>
-                                        <option value="/about#contact-section">/about#contact-section</option>
+                                        <option value="/premium">/premium</option>
                                         <option value="__custom__">Custom URL</option>
                                     </select>
                                 </div>
@@ -2707,114 +2704,6 @@
                         <div class="empty-state"><i class="bi bi-cash-stack"></i><p>No pricing plans found.</p></div>
                         {% endif %}
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ══════════ PREMIUM WORKFLOW BUILDER PAGE ══════════ -->
-        <div id="page-workflow" class="page">
-            <div class="page-header">
-                <div>
-                    <h2>⚙️ Workflow Content Builder</h2>
-                    <p>🤖 Claude · 🎬 YouTube Creator -> workflow builder form</p>
-                </div>
-            </div>
-
-            <select id="wf-tool-options-template" style="display:none;">
-                {% if ai_tools %}
-                {% for tool in ai_tools %}
-                <option value="{{ tool.name | e }}" data-image="{{ tool.image_url or '' }}">{{ tool.name }}</option>
-                {% endfor %}
-                {% else %}
-                <option value="Claude" data-image="">Claude</option>
-                {% endif %}
-            </select>
-
-            <div class="card" style="margin-bottom:14px;">
-                <div class="card-body" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
-                    <div class="form-group" style="min-width:220px;">
-                        <label>AI Tool <span class="req">*</span></label>
-                        <div style="display:flex;gap:8px;align-items:center;">
-                            <img id="wf-sel-tool-img" src="" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:cover;border:1px solid var(--border);display:none;">
-                            <select class="form-select" id="wf-sel-tool" onchange="wfOnContextChange()" style="flex:1;"></select>
-                        </div>
-                    </div>
-                    <div class="form-group" style="min-width:240px;">
-                        <label>Use Case / Tab <span class="req">*</span></label>
-                        <select class="form-select" id="wf-sel-tab" onchange="wfOnContextChange()">
-                            <option value="youtube">🎬 YouTube Creator</option>
-                            <option value="instagram">📸 Instagram Content</option>
-                            <option value="analyst">📊 Data Analyst</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="min-width:160px;">
-                        <label>Difficulty</label>
-                        <select class="form-select" id="wf-sel-difficulty">
-                            <option>Beginner</option>
-                            <option>Intermediate</option>
-                            <option selected>Advanced</option>
-                        </select>
-                    </div>
-                    <div style="margin-left:auto;display:flex;gap:10px;align-items:center;">
-                        <span class="badge badge-blue" id="wf-current-context-badge">🤖 Claude · 🎬 YouTube Creator</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header"><h3><i class="bi bi-layout-text-window-reverse"></i> Panel Header</h3></div>
-                <div class="card-body">
-                    <div class="form-grid-2">
-                        <div class="form-group">
-                            <label>Eyebrow Text <span class="req">*</span></label>
-                            <input class="form-control" id="wf-ph-eyebrow" placeholder="e.g. 🎬 YouTube Creator Workflow">
-                        </div>
-                        <div class="form-group">
-                            <label>Panel Title <span class="req">*</span></label>
-                            <input class="form-control" id="wf-ph-title" placeholder="e.g. Full Video Production Pipeline">
-                        </div>
-                        <div class="form-group form-full">
-                            <label>Sub-heading / Description <span class="req">*</span></label>
-                            <textarea class="form-control" id="wf-ph-desc" rows="2"></textarea>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:14px;">
-                <div class="card-header"><h3><i class="bi bi-layers"></i> Phases &amp; Steps</h3></div>
-                <div class="card-body">
-                    <div id="wf-phases-list"></div>
-                    <button class="btn-secondary" type="button" onclick="wfAddPhase()"><i class="bi bi-plus-square"></i> Add Phase</button>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:14px;">
-                <div class="card-header"><h3><i class="bi bi-tools"></i> Tools Used in This Workflow</h3></div>
-                <div class="card-body">
-                    <div id="wf-tool-chips-list"></div>
-                    <button class="btn-secondary" type="button" onclick="wfAddToolChip()"><i class="bi bi-plus-circle"></i> Add Tool Chip</button>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:14px;">
-                <div class="card-header"><h3><i class="bi bi-bar-chart-fill"></i> Result Summary</h3></div>
-                <div class="card-body">
-                    <div id="wf-rs-builder" class="form-grid-2"></div>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:14px;">
-                <div class="card-header"><h3><i class="bi bi-eye"></i> Live Preview</h3></div>
-                <div class="card-body">
-                    <div id="wf-preview" class="wfv-wrap"></div>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:14px;">
-                <div class="card-body" style="display:flex;justify-content:flex-end;gap:10px;">
-                    <button class="btn-secondary" type="button" onclick="wfLoadExisting()"><i class="bi bi-cloud-download"></i> Load Existing</button>
-                    <button class="btn-primary" type="button" onclick="wfSaveWorkflow()"><i class="bi bi-cloud-upload"></i> Save to DB</button>
                 </div>
             </div>
         </div>
@@ -3006,6 +2895,34 @@
                             {% endif %}
                         </tbody>
                     </table>
+                </div>
+
+                <div class="card" style="margin-top:20px;">
+                    <div class="card-header"><h3>Service Inquiries</h3></div>
+                    <div class="card-body">
+                        <p style="margin:0;color:var(--text-light);">Latest support requests from the public website contact form.</p>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Name</th><th>Email</th><th>Company</th><th>Service</th><th>Message</th><th>Created</th></tr></thead>
+                            <tbody>
+                                {% if service_inquiries %}
+                                {% for item in service_inquiries %}
+                                <tr>
+                                    <td>{{ item.name or '-' }}</td>
+                                    <td>{{ item.email or '-' }}</td>
+                                    <td>{{ item.company or '-' }}</td>
+                                    <td>{{ item.service_needed or '-' }}</td>
+                                    <td>{{ (item.message or '-')[:120] }}{% if item.message and item.message|length > 120 %}...{% endif %}</td>
+                                    <td>{{ item.created_at or '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                                {% else %}
+                                <tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>No service inquiries yet.</p></div></td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -3298,10 +3215,10 @@ function populatePricingForm() {
     document.getElementById('edit-plan-features-list-2').value = toPrettyJson(getData('featuresList2', 'features-list-2', '[]'));
     document.getElementById('edit-plan-button-text').value = getData('buttonText', 'button-text', '');
     document.getElementById('edit-plan-price-note').value = getData('priceNote', 'price-note', '');
-    const existingButtonUrl = getData('buttonUrl', 'button-url', '/about#contact-section');
+    const existingButtonUrl = getData('buttonUrl', 'button-url', '/premium');
     const editButtonUrlSelect = document.getElementById('edit-plan-button-url');
     const editCustomButtonUrl = document.getElementById('edit-plan-custom-button-url');
-    const knownButtonUrls = ['/download-guide', '/product-detail', '/premium', '/about#contact-section'];
+    const knownButtonUrls = ['/download-guide', '/product-detail', '/premium'];
 
     if (knownButtonUrls.includes(existingButtonUrl)) {
         editButtonUrlSelect.value = existingButtonUrl;
@@ -3471,6 +3388,16 @@ function populateAiToolForm() {
 }
 
 // ── Load Edit Details Form ──
+function formatBenchmarksForTextarea(raw) {
+    if (!raw) return '';
+    try {
+        const parsed = JSON.parse(raw);
+        return JSON.stringify(parsed, null, 2);
+    } catch (e) {
+        return raw;
+    }
+}
+
 function loadEditDetails(sel) {
     const opt = sel.options[sel.selectedIndex];
     if (!opt.value) return;
@@ -3481,11 +3408,7 @@ function loadEditDetails(sel) {
     document.getElementById('edit-details-tagline').value = opt.dataset.tagline || '';
     document.getElementById('edit-details-company').value = opt.dataset.company || '';
     document.getElementById('edit-details-founded').value = opt.dataset.founded || '';
-    document.getElementById('edit-details-mmlu-score').value = opt.dataset.mmluScore || '';
-    document.getElementById('edit-details-humaneval-score').value = opt.dataset.humanevalScore || '';
-    document.getElementById('edit-details-gsm8k-score').value = opt.dataset.gsm8kScore || '';
-    document.getElementById('edit-details-hellaswag-score').value = opt.dataset.hellaswagScore || '';
-    document.getElementById('edit-details-truthfulqa-score').value = opt.dataset.truthfulqaScore || '';
+    document.getElementById('edit-details-benchmarks-json').value = formatBenchmarksForTextarea(opt.dataset.benchmarks || '');
     document.getElementById('edit-details-hq').value = opt.dataset.headquarters || '';
     document.getElementById('edit-details-website').value = opt.dataset.website || '';
     document.getElementById('edit-details-founders').value = opt.dataset.founders || '';
@@ -3727,11 +3650,7 @@ function loadInfoDetails(sel) {
     document.getElementById('info-tagline').value     = opt.dataset.tagline     || '';
     document.getElementById('info-company').value     = opt.dataset.company     || '';
     document.getElementById('info-founded').value     = opt.dataset.founded     || '';
-    document.getElementById('info-mmlu-score').value = opt.dataset.mmluScore || '';
-    document.getElementById('info-humaneval-score').value = opt.dataset.humanevalScore || '';
-    document.getElementById('info-gsm8k-score').value = opt.dataset.gsm8kScore || '';
-    document.getElementById('info-hellaswag-score').value = opt.dataset.hellaswagScore || '';
-    document.getElementById('info-truthfulqa-score').value = opt.dataset.truthfulqaScore || '';
+    document.getElementById('info-benchmarks-json').value = formatBenchmarksForTextarea(opt.dataset.benchmarks || '');
     document.getElementById('info-hq').value          = opt.dataset.headquarters|| '';
     document.getElementById('info-website').value     = opt.dataset.website     || '';
     document.getElementById('info-founders').value    = opt.dataset.founders    || '';
@@ -3787,466 +3706,6 @@ function rebuildPricingRows(arr) {
     arr.forEach(item => addPricingRow(item.tier || '', item.value || ''));
 }
 
-let wfPhaseCount = 0;
-let wfStepCounters = {};
-let wfChipCount = 0;
-
-function wfOnContextChange() {
-    const toolSel = document.getElementById('wf-sel-tool');
-    const selectedTool = toolSel?.selectedOptions?.[0];
-    const tool = selectedTool?.textContent?.trim() || 'Tool';
-    const tab = document.getElementById('wf-sel-tab')?.selectedOptions?.[0]?.textContent?.trim() || 'Tab';
-    const badge = document.getElementById('wf-current-context-badge');
-    if (badge) badge.textContent = `${tool} · ${tab}`;
-
-    const img = document.getElementById('wf-sel-tool-img');
-    const src = selectedTool?.dataset?.image || '';
-    if (img) {
-        if (src) {
-            img.src = src;
-            img.style.display = 'inline-block';
-        } else {
-            img.removeAttribute('src');
-            img.style.display = 'none';
-        }
-    }
-
-    document.querySelectorAll('.wf-tool-preview').forEach(el => {
-        const row = el.closest('.wf-tool-row');
-        if (!row) return;
-        const select = row.querySelector('.wf-ai-tool-select');
-        const opt = select?.selectedOptions?.[0];
-        const rowSrc = opt?.dataset?.image || '';
-        if (rowSrc) {
-            el.src = rowSrc;
-            el.style.display = 'inline-block';
-        } else {
-            el.removeAttribute('src');
-            el.style.display = 'none';
-        }
-    });
-
-    wfUpdatePreview();
-}
-
-function wfGetToolOptionsHtml() {
-    const tpl = document.getElementById('wf-tool-options-template');
-    return tpl ? tpl.innerHTML : '';
-}
-
-function wfBuildToolSelect(selectedName = '') {
-    const optionsHtml = wfGetToolOptionsHtml();
-    const sel = document.createElement('select');
-    sel.className = 'form-select wf-ai-tool-select';
-    sel.innerHTML = optionsHtml;
-
-    if (selectedName) {
-        const target = Array.from(sel.options).find(o => o.value === selectedName || o.text === selectedName);
-        if (target) target.selected = true;
-    }
-    return sel;
-}
-
-function wfAddToolChip(val = '', emoji = '', image = '') {
-    const id = ++wfChipCount;
-    const row = document.createElement('div');
-    row.id = `wf-tc-row-${id}`;
-    row.className = 'wf-tool-row';
-    row.style.cssText = 'display:grid;grid-template-columns:34px 1fr 40px;gap:8px;margin-bottom:8px;align-items:center;';
-    row.innerHTML = `
-        <img class="wf-tool-preview" src="${image || ''}" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:cover;border:1px solid var(--border);${image ? '' : 'display:none;'}">
-        <div id="wf-chip-select-wrap-${id}"></div>
-        <button class="btn-secondary" type="button" onclick="document.getElementById('wf-tc-row-${id}').remove();wfUpdatePreview();"><i class="bi bi-x"></i></button>`;
-    document.getElementById('wf-tool-chips-list').appendChild(row);
-    const select = wfBuildToolSelect(val);
-    select.id = `wf-tc-name-${id}`;
-    select.onchange = wfOnContextChange;
-    document.getElementById(`wf-chip-select-wrap-${id}`).appendChild(select);
-
-    const emojiInput = document.createElement('input');
-    emojiInput.type = 'hidden';
-    emojiInput.id = `wf-tc-emoji-${id}`;
-    emojiInput.value = emoji || '';
-    row.appendChild(emojiInput);
-
-    wfOnContextChange();
-    wfUpdatePreview();
-}
-
-function wfAddPhase(phaseName = '') {
-    const pid = ++wfPhaseCount;
-    wfStepCounters[pid] = 0;
-    const div = document.createElement('div');
-    div.id = `wf-phase-${pid}`;
-    div.className = 'card';
-    div.style.marginTop = '10px';
-    div.innerHTML = `
-        <div class="card-body">
-            <div style="display:flex;gap:10px;align-items:center;">
-                <span style="font-weight:700;">Phase ${pid}</span>
-                <input class="form-control" id="wf-pname-${pid}" placeholder="Phase name" value="${phaseName}">
-                <button class="btn-secondary" type="button" onclick="wfRemovePhase(${pid})"><i class="bi bi-trash3"></i></button>
-            </div>
-            <div id="wf-psteps-${pid}" style="margin-top:10px;"></div>
-            <button class="btn-secondary" type="button" onclick="wfAddStep(${pid})" style="margin-top:10px;"><i class="bi bi-plus-circle"></i> Add Step</button>
-        </div>`;
-    document.getElementById('wf-phases-list').appendChild(div);
-    wfAddStep(pid);
-    wfUpdatePreview();
-}
-
-function wfRemovePhase(pid) {
-    document.getElementById(`wf-phase-${pid}`)?.remove();
-    delete wfStepCounters[pid];
-    wfUpdatePreview();
-}
-
-function wfAddStep(pid, data = {}) {
-    const sid = ++wfStepCounters[pid];
-    const wrap = document.createElement('div');
-    wrap.id = `wf-step-${pid}-${sid}`;
-    wrap.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;';
-    wrap.innerHTML = `
-        <div class="form-grid-2">
-            <div class="form-group"><label>Step Title</label><input class="form-control" id="wf-st-title-${pid}-${sid}" value="${data.title || ''}"></div>
-            <div class="form-group">
-                <label>Tool Badge Label</label>
-                <div class="wf-tool-row" style="display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;">
-                    <img class="wf-tool-preview" id="wf-st-tool-img-${pid}-${sid}" src="" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;border:1px solid var(--border);display:none;">
-                    <div id="wf-st-tool-wrap-${pid}-${sid}"></div>
-                </div>
-            </div>
-            <div class="form-group"><label>Time Estimate</label><input class="form-control" id="wf-st-time-${pid}-${sid}" value="${data.time_estimate || ''}"></div>
-            <div class="form-group"><label>&nbsp;</label><div></div></div>
-            <div class="form-group form-full"><label>Description</label><textarea class="form-control" id="wf-st-desc-${pid}-${sid}" rows="2">${data.description || ''}</textarea></div>
-            <div class="form-group form-full"><label>Prompt</label><textarea class="form-control" id="wf-st-prompt-${pid}-${sid}" rows="5">${data.prompt || ''}</textarea></div>
-            <div class="form-group form-full"><label>Expected Output</label><textarea class="form-control" id="wf-st-output-${pid}-${sid}" rows="2">${data.expected_output || ''}</textarea></div>
-            <div class="form-group form-full"><label>Pro Tip</label><textarea class="form-control" id="wf-st-tip-${pid}-${sid}" rows="2">${data.pro_tip || ''}</textarea></div>
-            <div class="form-group form-full" style="display:flex;justify-content:flex-end;">
-                <button class="btn-secondary" type="button" onclick="document.getElementById('wf-step-${pid}-${sid}').remove();wfUpdatePreview();"><i class="bi bi-x"></i> Remove Step</button>
-            </div>
-        </div>`;
-    document.getElementById(`wf-psteps-${pid}`).appendChild(wrap);
-
-    const stepToolSelect = wfBuildToolSelect(data.tools_used || '');
-    stepToolSelect.id = `wf-st-tools-${pid}-${sid}`;
-    stepToolSelect.onchange = wfOnContextChange;
-    document.getElementById(`wf-st-tool-wrap-${pid}-${sid}`).appendChild(stepToolSelect);
-
-    if (data.tool_image) {
-        const img = document.getElementById(`wf-st-tool-img-${pid}-${sid}`);
-        if (img) {
-            img.src = data.tool_image;
-            img.style.display = 'inline-block';
-        }
-    }
-
-    wfOnContextChange();
-    wfUpdatePreview();
-}
-
-function wfEstimateTotalMinutes(phases = []) {
-    let total = 0;
-    phases.forEach(phase => {
-        (phase.steps || []).forEach(step => {
-            const raw = String(step.time_estimate || '').toLowerCase();
-            const match = raw.match(/(\d+(?:\.\d+)?)/);
-            if (!match) return;
-            const val = parseFloat(match[1]);
-            if (Number.isNaN(val)) return;
-            if (raw.includes('hour') || raw.includes('hr')) total += val * 60;
-            else if (raw.includes('sec')) total += val / 60;
-            else total += val;
-        });
-    });
-    return total;
-}
-
-function wfBuildRsSummary() {
-    const wrap = document.getElementById('wf-rs-builder');
-    if (!wrap) return;
-    wrap.innerHTML = `
-        <div class="form-group">
-            <label>Stat 1 (Auto from Time Estimate)</label>
-            <input class="form-control" id="wf-rs-val-0" placeholder="~0 mins" readonly>
-            <input class="form-control" id="wf-rs-lbl-0" value="Minutes total workflow" style="margin-top:6px;" readonly>
-        </div>
-        <div class="form-group">
-            <label>Stat 2 (Custom)</label>
-            <input class="form-control" id="wf-rs-val-1" placeholder="Value">
-            <input class="form-control" id="wf-rs-lbl-1" placeholder="Label" style="margin-top:6px;">
-        </div>
-        <div class="form-group">
-            <label>Stat 3 (Auto from Tools Used)</label>
-            <input class="form-control" id="wf-rs-val-2" placeholder="0 tools" readonly>
-            <input class="form-control" id="wf-rs-lbl-2" value="Used in workflow" style="margin-top:6px;" readonly>
-        </div>`;
-    wfUpdatePreview();
-}
-
-function wfUpdatePreview() {
-    const payload = wfCollectPayload();
-    const wrap = document.getElementById('wf-preview');
-    if (!wrap) return;
-
-    const esc = (v) => String(v || '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-
-    const tab = payload.tab || 'youtube';
-    const tabColorMap = { youtube: '#ef4444', instagram: '#ec4899', analyst: '#6366f1' };
-    const tabColor = tabColorMap[tab] || '#3C83F6';
-    const tabLabelMap = { youtube: '🎬 YouTube Creator Workflow', instagram: '📸 Instagram Content Workflow', analyst: '📊 Data Analyst Workflow' };
-    const eye = esc(payload.eyebrow_text || tabLabelMap[tab] || 'Workflow');
-    const title = esc(payload.panel_title || 'Full Workflow Pipeline');
-    const desc = esc(payload.description || 'Configure your workflow to preview exactly how users will see it on the premium page.');
-
-    const toolsCount = (payload.tool_chips || []).filter(c => (c?.name || '').trim()).length;
-    const totalSteps = (payload.phases || []).reduce((acc, p) => acc + ((p.steps || []).length), 0);
-
-    const rs = (payload.result_summary || []).slice(0, 3);
-    const rsColors = ['#10b981', '#3C83F6', '#f59e0b'];
-    const resultHtml = rs.map((item, idx) => `
-        <div class="wfv-rr-item">
-            <div class="wfv-rr-num" style="color:${rsColors[idx]};">${esc(item.value || '-')}</div>
-            <div class="wfv-rr-label">${esc(item.label || 'Metric')}</div>
-        </div>
-    `).join('');
-
-    const toolChipsHtml = (payload.tool_chips || [])
-        .filter(chip => (chip?.name || '').trim())
-        .map(chip => `<span class="wfv-tool-chip">${esc(chip.emoji || '🛠️')} ${esc(chip.name || '')}</span>`)
-        .join('');
-
-    let stepGlobal = 1;
-    const phaseHtml = (payload.phases || []).map((phase, phaseIndex) => {
-        const stepsHtml = (phase.steps || []).map((step, stepIndex) => {
-            const stepNumber = String(stepGlobal++).padStart(2, '0');
-            const badgeText = esc(step.tools_used || 'Tool');
-            const timeText = esc(step.time_estimate || 'N/A');
-            const titleText = esc(step.title || 'Untitled Step');
-            const stepDesc = esc(step.description || 'Step description goes here.');
-            const promptText = esc(step.prompt || 'Prompt will appear here.');
-            const outputText = esc(step.expected_output || 'Expected output will appear here.');
-            const tipText = esc(step.pro_tip || 'Add a practical pro tip for best results.');
-
-            return `
-                <div class="wfv-step-card">
-                    <div class="wfv-step-card-head">
-                        <div class="wfv-step-num-col"><div class="wfv-step-num" style="background:${tabColor};">${stepNumber}</div></div>
-                        <div class="wfv-step-info">
-                            <div class="wfv-step-title">${titleText}</div>
-                            <div class="wfv-step-meta">
-                                <span class="wfv-step-tool-badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">${badgeText}</span>
-                                <span class="wfv-step-time">⏱ ${timeText}</span>
-                            </div>
-                        </div>
-                        <div class="wfv-step-toggle">▾</div>
-                    </div>
-                    <div class="wfv-step-body">
-                        <p class="wfv-step-desc">${stepDesc}</p>
-                        <div class="wfv-prompt-block">
-                            <div class="wfv-prompt-head"><span class="wfv-prompt-label">Prompt — copy & paste into AI</span><span class="wfv-prompt-copy">Copy</span></div>
-                            <div class="wfv-prompt-text">${promptText}</div>
-                        </div>
-                        <div class="wfv-output-box">
-                            <div class="wfv-output-label">Expected Output</div>
-                            <div class="wfv-output-text">${outputText}</div>
-                        </div>
-                        <div class="wfv-pro-tip"><span>💡</span><span class="wfv-pro-tip-text"><strong>Pro tip:</strong> ${tipText}</span></div>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        return `
-            <div class="wfv-section">
-                <div class="wfv-section-title">Phase ${phaseIndex + 1} — ${esc(phase.phase_name || 'Workflow Phase')}</div>
-                ${stepsHtml || '<div class="wfv-step-card"><div class="wfv-step-info" style="padding:14px 18px;">No steps yet.</div></div>'}
-            </div>
-        `;
-    }).join('');
-
-    wrap.innerHTML = `
-        <div class="wfv-panel-header">
-            <div>
-                <div class="wfv-ph-eyebrow" style="color:${tabColor};">${eye}</div>
-                <div class="wfv-ph-title">${title}</div>
-                <div class="wfv-ph-desc">${desc}</div>
-                <div class="wfv-ph-stats">
-                    <span class="wfv-ph-stat">⏱ ${totalSteps || 0} step workflow</span>
-                    <span class="wfv-ph-stat">🧩 ${toolsCount} tools used</span>
-                    <span class="wfv-ph-stat">📋 Premium format preview</span>
-                </div>
-            </div>
-        </div>
-        <div class="wfv-result-row">${resultHtml || `
-            <div class="wfv-rr-item"><div class="wfv-rr-num" style="color:#10b981;">-</div><div class="wfv-rr-label">Metric 1</div></div>
-            <div class="wfv-rr-item"><div class="wfv-rr-num" style="color:#3C83F6;">-</div><div class="wfv-rr-label">Metric 2</div></div>
-            <div class="wfv-rr-item"><div class="wfv-rr-num" style="color:#f59e0b;">-</div><div class="wfv-rr-label">Metric 3</div></div>
-        `}</div>
-        <div class="wfv-tools-row">${toolChipsHtml || '<span class="wfv-tool-chip">🛠️ Add tools to preview</span>'}</div>
-        ${phaseHtml || '<div class="wfv-section"><div class="wfv-section-title">Phase 1 — Workflow Phase</div><div class="wfv-step-card"><div class="wfv-step-info" style="padding:14px 18px;">Add phases and steps to preview.</div></div></div>'}
-    `;
-}
-
-function wfCollectPayload() {
-    const phases = [];
-    document.querySelectorAll('[id^="wf-phase-"]').forEach(phEl => {
-        const pid = phEl.id.replace('wf-phase-','');
-        if (isNaN(pid)) return;
-        const phase = { phase_name: document.getElementById(`wf-pname-${pid}`)?.value?.trim() || '', steps: [] };
-        document.querySelectorAll(`[id^="wf-step-${pid}-"]`).forEach(stEl => {
-            const sid = stEl.id.split('-')[3];
-            phase.steps.push({
-                title: document.getElementById(`wf-st-title-${pid}-${sid}`)?.value?.trim() || '',
-                tools_used: document.getElementById(`wf-st-tools-${pid}-${sid}`)?.value?.trim() || '',
-                time_estimate: document.getElementById(`wf-st-time-${pid}-${sid}`)?.value?.trim() || '',
-                description: document.getElementById(`wf-st-desc-${pid}-${sid}`)?.value?.trim() || '',
-                prompt: document.getElementById(`wf-st-prompt-${pid}-${sid}`)?.value?.trim() || '',
-                expected_output: document.getElementById(`wf-st-output-${pid}-${sid}`)?.value?.trim() || '',
-                pro_tip: document.getElementById(`wf-st-tip-${pid}-${sid}`)?.value?.trim() || ''
-            });
-        });
-        phases.push(phase);
-    });
-
-    const tool_chips = [];
-    document.querySelectorAll('[id^="wf-tc-name-"]').forEach(inp => {
-        const id = inp.id.replace('wf-tc-name-','');
-        const emoji = document.getElementById(`wf-tc-emoji-${id}`)?.value?.trim() || '';
-        if (inp.value.trim()) tool_chips.push({ emoji, name: inp.value.trim() });
-    });
-
-    const result_summary = [0,1,2].map(i => ({
-        value: document.getElementById(`wf-rs-val-${i}`)?.value?.trim() || '',
-        label: document.getElementById(`wf-rs-lbl-${i}`)?.value?.trim() || '',
-        color: '#ffffff'
-    }));
-
-    const estimatedMinutes = wfEstimateTotalMinutes(phases);
-    const stat1Value = estimatedMinutes > 0
-        ? (estimatedMinutes >= 60 ? `~${(estimatedMinutes / 60).toFixed(1)} hrs` : `~${Math.round(estimatedMinutes)} mins`)
-        : '~0 mins';
-    const toolsUsedCount = tool_chips.filter(c => (c.name || '').trim()).length;
-
-    result_summary[0] = { value: stat1Value, label: 'Minutes total workflow', color: '#ffffff' };
-    result_summary[2] = { value: `${toolsUsedCount} tools`, label: 'Used in workflow', color: '#ffffff' };
-
-    const rs0 = document.getElementById('wf-rs-val-0');
-    const rs0l = document.getElementById('wf-rs-lbl-0');
-    const rs2 = document.getElementById('wf-rs-val-2');
-    const rs2l = document.getElementById('wf-rs-lbl-2');
-    if (rs0) rs0.value = result_summary[0].value;
-    if (rs0l) rs0l.value = result_summary[0].label;
-    if (rs2) rs2.value = result_summary[2].value;
-    if (rs2l) rs2l.value = result_summary[2].label;
-
-    return {
-        tool: document.getElementById('wf-sel-tool').value,
-        tab: document.getElementById('wf-sel-tab').value,
-        difficulty: document.getElementById('wf-sel-difficulty').value,
-        eyebrow_text: document.getElementById('wf-ph-eyebrow').value?.trim(),
-        eyebrow_color: '#ef4444',
-        panel_title: document.getElementById('wf-ph-title').value?.trim(),
-        description: document.getElementById('wf-ph-desc').value?.trim(),
-        stat_pills: [],
-        phases,
-        tool_chips,
-        result_summary
-    };
-}
-
-function wfSaveWorkflow() {
-    const payload = wfCollectPayload();
-    if (!payload.eyebrow_text) { showAlert('Eyebrow text is required', 'error', 0); return; }
-    if (!payload.panel_title) { showAlert('Panel title is required', 'error', 0); return; }
-    if (payload.phases.length === 0) { showAlert('Add at least one phase', 'error', 0); return; }
-
-    fetch('/admin/workflow/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.success) showAlert('Workflow saved to database', 'success');
-        else showAlert(data.error || 'Failed to save workflow', 'error', 0);
-    })
-    .catch(() => showAlert('Connect backend route /admin/workflow/save to enable saving', 'error', 0));
-}
-
-function wfLoadExisting() {
-    const tool = document.getElementById('wf-sel-tool').value;
-    const tab = document.getElementById('wf-sel-tab').value;
-    fetch(`/admin/workflow/load?tool=${tool}&tab=${tab}`)
-        .then(r => r.json())
-        .then(data => {
-            if (!data.success || !data.workflow) { showAlert('No saved workflow found for this combination', 'error', 0); return; }
-            const wf = data.workflow;
-            if (wf.difficulty) document.getElementById('wf-sel-difficulty').value = wf.difficulty;
-            if (wf.tool) {
-                const wfToolSel = document.getElementById('wf-sel-tool');
-                if (wfToolSel) {
-                    const opt = Array.from(wfToolSel.options).find(o => o.value === wf.tool || o.text === wf.tool);
-                    if (opt) opt.selected = true;
-                }
-            }
-            document.getElementById('wf-ph-eyebrow').value = wf.eyebrow_text || '';
-            document.getElementById('wf-ph-title').value = wf.panel_title || '';
-            document.getElementById('wf-ph-desc').value = wf.description || '';
-
-            document.getElementById('wf-tool-chips-list').innerHTML = '';
-            wfChipCount = 0;
-            (wf.tool_chips || []).forEach(tc => wfAddToolChip(tc.name || '', tc.emoji || ''));
-
-            document.getElementById('wf-phases-list').innerHTML = '';
-            wfPhaseCount = 0;
-            wfStepCounters = {};
-            (wf.phases || []).forEach(ph => {
-                wfAddPhase(ph.phase_name || '');
-                const pid = wfPhaseCount;
-                document.getElementById(`wf-psteps-${pid}`).innerHTML = '';
-                wfStepCounters[pid] = 0;
-                (ph.steps || []).forEach(st => wfAddStep(pid, st));
-            });
-
-            wfBuildRsSummary();
-            (wf.result_summary || []).forEach((rs, i) => {
-                if (i === 0 || i === 2) return;
-                const v = document.getElementById(`wf-rs-val-${i}`);
-                const l = document.getElementById(`wf-rs-lbl-${i}`);
-                if (v) v.value = rs.value || '';
-                if (l) l.value = rs.label || '';
-            });
-            wfOnContextChange();
-            wfUpdatePreview();
-            showAlert('Workflow loaded for editing', 'success');
-        })
-        .catch(() => showAlert('Connect backend route /admin/workflow/load to enable loading', 'error', 0));
-}
-
-function initWorkflowBuilder() {
-    const mount = document.getElementById('page-workflow');
-    if (!mount || mount.dataset.initialized === '1') return;
-
-    const wfToolSelect = document.getElementById('wf-sel-tool');
-    if (wfToolSelect) {
-        wfToolSelect.innerHTML = wfGetToolOptionsHtml();
-    }
-
-    wfBuildRsSummary();
-    wfAddPhase();
-    wfAddToolChip();
-    mount.addEventListener('input', wfUpdatePreview);
-    mount.addEventListener('change', wfUpdatePreview);
-    wfOnContextChange();
-    wfUpdatePreview();
-    mount.dataset.initialized = '1';
-}
 
 // Init with one empty pricing row on page load
 if (document.getElementById('pricing-rows')) {
@@ -4795,7 +4254,6 @@ function updatePricingPreview(formPrefix, previewId) {
 // Attach listeners for CREATE form
 document.addEventListener('DOMContentLoaded', () => {
     const createForm = document.getElementById('pricing-create-form');
-    initWorkflowBuilder();
     if (createForm) {
         // Update preview on any input change
         createForm.addEventListener('input', () => updatePricingPreview('', 'create-preview-card'));

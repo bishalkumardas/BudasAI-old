@@ -1,0 +1,659 @@
+{% extends "base.html" %}
+{% block title %}Project Dashboard — BUDASAI{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3C83F6;
+        --ink: #0a0f1e;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --bg: #F8FAFC;
+        --green: #10b981;
+        --yellow: #f59e0b;
+        --red: #ef4444;
+        --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+    }
+
+    body { background: var(--bg); }
+
+    /* ── PAGE HEADER ── */
+    .dash-header {
+        background: var(--ink);
+        padding: 48px 0 40px;
+        border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .dash-header h1 {
+        font-size: 1.9rem; font-weight: 800;
+        color: #fff; letter-spacing: -0.5px; margin-bottom: 8px;
+    }
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 5px 14px; border-radius: 20px;
+        font-size: 12px; font-weight: 700; letter-spacing: .5px;
+        text-transform: uppercase;
+    }
+    .status-badge.submitted  { background: rgba(60,131,246,.15); color: #93c5fd; border: 1px solid rgba(60,131,246,.3); }
+    .status-badge.proposal   { background: rgba(245,158,11,.15); color: #fcd34d; border: 1px solid rgba(245,158,11,.3); }
+    .status-badge.approved   { background: rgba(16,185,129,.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+    .status-badge.payment    { background: rgba(245,158,11,.2);  color: #fcd34d; border: 1px solid rgba(245,158,11,.4); }
+    .status-badge.inprogress { background: rgba(99,102,241,.15); color: #c4b5fd; border: 1px solid rgba(99,102,241,.3); }
+    .status-badge.delivered  { background: rgba(16,185,129,.2);  color: #6ee7b7; border: 1px solid rgba(16,185,129,.4); }
+    .status-badge.completed  { background: rgba(16,185,129,.25); color: #34d399; border: 1px solid rgba(16,185,129,.5); }
+    .status-badge.rejected   { background: rgba(239,68,68,.15);  color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+
+    .dash-meta { color: rgba(255,255,255,.4); font-size: 13px; margin-top: 10px; }
+
+    /* ── PROGRESS TRACKER ── */
+    .progress-track {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 32px;
+        margin: 32px 0;
+        box-shadow: var(--shadow);
+    }
+    .progress-track h3 { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 24px; }
+    .steps {
+        display: flex; align-items: flex-start; gap: 0;
+        overflow-x: auto; padding-bottom: 4px;
+    }
+    .step {
+        display: flex; flex-direction: column; align-items: center;
+        flex: 1; min-width: 90px; position: relative;
+    }
+    .step:not(:last-child)::after {
+        content: '';
+        position: absolute; top: 16px; left: 50%;
+        width: 100%; height: 2px;
+        background: var(--border);
+        z-index: 0;
+    }
+    .step.done:not(:last-child)::after  { background: var(--green); }
+    .step.active:not(:last-child)::after { background: linear-gradient(90deg, var(--green), var(--border)); }
+
+    .step-dot {
+        width: 32px; height: 32px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 700;
+        border: 2px solid var(--border);
+        background: #fff; color: var(--muted);
+        position: relative; z-index: 1;
+        flex-shrink: 0;
+    }
+    .step.done .step-dot   { background: var(--green); border-color: var(--green); color: #fff; }
+    .step.active .step-dot { background: var(--yellow); border-color: var(--yellow); color: #fff; }
+
+    .step-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 8px; text-align: center; line-height: 1.3; }
+    .step.done .step-label   { color: var(--green); }
+    .step.active .step-label { color: var(--yellow); }
+
+    /* ── SECTION CARDS ── */
+    .section-card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 28px;
+        margin-bottom: 20px;
+        box-shadow: var(--shadow);
+    }
+    .section-card h2 {
+        font-size: 16px; font-weight: 700; color: var(--text);
+        display: flex; align-items: center; gap: 9px;
+        margin-bottom: 18px; padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+    }
+    .section-card h2 i { color: var(--blue); font-size: 18px; }
+
+    .detail-row { display: flex; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+    .detail-label { color: var(--muted); min-width: 110px; flex-shrink: 0; font-weight: 500; }
+    .detail-value { color: var(--text); }
+
+    /* ── PROPOSAL CARD ── */
+    .proposal-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+    .proposal-price { font-size: 2rem; font-weight: 800; color: var(--text); letter-spacing: -1px; }
+    .proposal-timeline { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .btn-accept {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--green); color: #fff;
+        font-size: 14px; font-weight: 700;
+        padding: 11px 22px; border-radius: 10px;
+        border: none; cursor: pointer; transition: all .2s;
+    }
+    .btn-accept:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-reject {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: transparent; color: var(--red);
+        font-size: 14px; font-weight: 600;
+        padding: 11px 22px; border-radius: 10px;
+        border: 1px solid var(--red); cursor: pointer; transition: all .2s;
+    }
+    .btn-reject:hover { background: rgba(239,68,68,.06); }
+
+    /* ── AGREEMENT ── */
+    .terms-box {
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 10px; padding: 16px 18px;
+        font-size: 13px; color: var(--muted);
+        line-height: 1.7; margin-bottom: 16px;
+        max-height: 200px; overflow-y: auto;
+        white-space: pre-wrap;
+    }
+    .sig-input {
+        width: 100%; padding: 10px 14px;
+        border: 1px solid var(--border); border-radius: 8px;
+        font-size: 14px; color: var(--text);
+        font-family: 'Georgia', serif;
+        font-style: italic;
+        outline: none; transition: border-color .2s;
+    }
+    .sig-input:focus { border-color: var(--blue); }
+
+    /* ── PAYMENT ── */
+    .invoice-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .invoice-row.total { font-weight: 700; font-size: 16px; border-bottom: none; padding-top: 14px; }
+    .pay-option-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+    .pay-option-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 8px; }
+    .proof-input { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; color:var(--text); outline:none; transition:border-color .2s; background:var(--bg); }
+    .proof-input:focus { border-color:var(--blue); background:#fff; }
+    .expiry-notice { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #92400e; margin-top: 12px; }
+    .expiry-notice i { color: #f59e0b; }
+
+    /* ── UPDATES TIMELINE ── */
+    .update-list { list-style: none; padding: 0; margin: 0; }
+    .update-item {
+        display: flex; gap: 14px; padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .update-item:last-child { border-bottom: none; }
+    .update-dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--blue); flex-shrink: 0; margin-top: 5px;
+    }
+    .update-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .update-msg { font-size: 14px; color: var(--text); }
+
+    /* ── DELIVERY ── */
+    .delivery-box {
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 12px; padding: 20px;
+    }
+
+    /* ── APPROVED TAG ── */
+    .approved-tag {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: rgba(16,185,129,.1); color: var(--green);
+        border: 1px solid rgba(16,185,129,.25);
+        font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px;
+    }
+
+    /* ── REJECTED STEP ── */
+    .step.rejected .step-dot { background: var(--red); border-color: var(--red); color: #fff; }
+    .step.rejected .step-label { color: var(--red); }
+    .step.rejected:not(:last-child)::after { background: var(--red); }
+
+    /* ── REFUND STEP ── */
+    .step.refund .step-dot { background: var(--yellow); border-color: var(--yellow); color: #fff; animation: pulse-dot 1.6s ease-in-out infinite; }
+    .step.refund .step-label { color: var(--yellow); }
+    @keyframes pulse-dot { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.4)} 50%{box-shadow:0 0 0 6px rgba(245,158,11,0)} }
+
+    /* ── STAR RATING ── */
+    .star-rating { display: flex; gap: 6px; flex-direction: row-reverse; justify-content: flex-end; }
+    .star-rating input { display: none; }
+    .star-rating label {
+        font-size: 28px; cursor: pointer; color: var(--border);
+        transition: color .15s;
+    }
+    .star-rating input:checked ~ label,
+    .star-rating label:hover,
+    .star-rating label:hover ~ label { color: #f59e0b; }
+
+    @media(max-width:600px) {
+        .dash-header { padding: 32px 0 28px; }
+        .steps { gap: 0; }
+        .step-label { font-size: 9px; }
+        .section-card { padding: 20px 16px; }
+    }
+</style>
+
+<!-- HEADER -->
+<div class="dash-header">
+    <div class="container">
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+            <div>
+                <p class="mb-1" style="color:rgba(255,255,255,.4);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase">Project Dashboard</p>
+                <h1>{{ service_request.company or service_request.client_name }}'s Request</h1>
+                {% set s = service_request.status %}
+                {% if s == 'REQUEST_SUBMITTED' %}<span class="status-badge submitted"><i class="bi bi-circle-fill" style="font-size:7px"></i>Request Submitted</span>
+                {% elif s == 'PROPOSAL_SENT' %}<span class="status-badge proposal"><i class="bi bi-circle-fill" style="font-size:7px"></i>Proposal Sent</span>
+                {% elif s == 'APPROVED' %}<span class="status-badge approved"><i class="bi bi-circle-fill" style="font-size:7px"></i>Approved</span>
+                {% elif s == 'PAYMENT_PENDING' %}<span class="status-badge payment"><i class="bi bi-circle-fill" style="font-size:7px"></i>Payment Pending</span>
+                {% elif s == 'IN_PROGRESS' %}<span class="status-badge inprogress"><i class="bi bi-circle-fill" style="font-size:7px"></i>In Progress</span>
+                {% elif s == 'DELIVERED' %}<span class="status-badge delivered"><i class="bi bi-circle-fill" style="font-size:7px"></i>Delivered</span>
+                {% elif s == 'COMPLETED' %}<span class="status-badge completed"><i class="bi bi-circle-fill" style="font-size:7px"></i>Completed</span>
+                {% elif s == 'REJECTED' %}<span class="status-badge rejected"><i class="bi bi-circle-fill" style="font-size:7px"></i>Rejected</span>
+                {% endif %}
+            </div>
+            <div style="color:rgba(255,255,255,.35);font-size:12px;text-align:right">
+                <div>Request ID</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all">{{ service_request.id }}</div>
+            </div>
+        </div>
+        <div class="dash-meta">Service: {{ service_request.service_type }} &nbsp;·&nbsp; Submitted {{ service_request.created_at[:10] }}</div>
+    </div>
+</div>
+
+<div class="container" style="max-width:860px;padding:0 16px 60px">
+
+    <!-- PROGRESS TRACKER -->
+    {% set is_rejected       = service_request.status == 'REJECTED' %}
+    {% set has_refund        = is_rejected and service_request.refund_enabled %}
+    {% set refund_done       = has_refund and service_request.refund_completed %}
+
+    {% if has_refund %}
+        {% set statuses = ['REQUEST_SUBMITTED','PROPOSAL_SENT','APPROVED','PAYMENT_PENDING','IN_PROGRESS','DELIVERED','REJECTED','REFUND_IN_PROCESS'] %}
+        {% set labels   = ['Submitted','Proposal Sent','Approved','Payment','In Progress','Delivered','Rejected','Refunded' if refund_done else 'Refund in Process'] %}
+    {% elif is_rejected %}
+        {% set statuses = ['REQUEST_SUBMITTED','PROPOSAL_SENT','APPROVED','PAYMENT_PENDING','IN_PROGRESS','DELIVERED','REJECTED'] %}
+        {% set labels   = ['Submitted','Proposal Sent','Approved','Payment','In Progress','Delivered','Rejected'] %}
+    {% else %}
+        {% set statuses = ['REQUEST_SUBMITTED','PROPOSAL_SENT','APPROVED','PAYMENT_PENDING','IN_PROGRESS','DELIVERED','COMPLETED'] %}
+        {% set labels   = ['Submitted','Proposal Sent','Approved','Payment','In Progress','Delivered','Completed'] %}
+    {% endif %}
+
+    {% set ns = namespace(current_idx=0) %}
+    {% for i in range(statuses|length) %}
+        {% if statuses[i] == service_request.status %}{% set ns.current_idx = i %}{% endif %}
+    {% endfor %}
+    {# For refund: REJECTED is done (idx 6), REFUND_IN_PROCESS is active (idx 7) #}
+    {% if has_refund %}{% set ns.current_idx = 7 %}{% endif %}
+
+    <div class="progress-track">
+        <h3>Project Progress</h3>
+        <div class="steps">
+            {% for i in range(statuses|length) %}
+            {% set is_reject_step  = statuses[i] == 'REJECTED' %}
+            {% set is_refund_step  = statuses[i] == 'REFUND_IN_PROCESS' %}
+            {% set is_done_step    = i < ns.current_idx %}
+            {% set is_active_step  = i == ns.current_idx %}
+            <div class="step
+                {%- if is_reject_step and (is_done_step or is_active_step) %} rejected
+                {%- elif is_refund_step and refund_done %} done
+                {%- elif is_refund_step and is_active_step %} refund
+                {%- elif is_done_step %} done
+                {%- elif is_active_step %} active
+                {%- endif %}">
+                <div class="step-dot">
+                    {% if is_reject_step and (is_done_step or is_active_step) %}<i class="bi bi-x" style="font-size:14px"></i>
+                    {% elif is_refund_step and refund_done %}&#10003;
+                    {% elif is_refund_step and is_active_step %}<i class="bi bi-arrow-counterclockwise" style="font-size:13px"></i>
+                    {% elif is_done_step %}&#10003;
+                    {% elif is_active_step %}&bull;
+                    {% else %}{{ i+1 }}{% endif %}
+                </div>
+                <div class="step-label">{{ labels[i] }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 1. REQUEST DETAILS -->
+    <div class="section-card">
+        <h2><i class="bi bi-file-text"></i> Request Details</h2>
+        <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">{{ service_request.client_name }}</span></div>
+        <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{ service_request.email }}</span></div>
+        {% if service_request.company %}
+        <div class="detail-row"><span class="detail-label">Company</span><span class="detail-value">{{ service_request.company }}</span></div>
+        {% endif %}
+        <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">{{ service_request.service_type }}</span></div>
+        <div class="detail-row"><span class="detail-label">Description</span><span class="detail-value" style="white-space:pre-wrap">{{ service_request.description }}</span></div>
+    </div>
+
+    <!-- 2. PROPOSAL -->
+    {% if proposals %}
+    <div class="section-card">
+        <h2><i class="bi bi-file-earmark-check"></i> Proposal</h2>
+        {% for p in proposals %}
+        <div class="proposal-box">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="proposal-price">${{ "%.2f"|format(p.price) }}</div>
+                    <div class="proposal-timeline"><i class="bi bi-clock"></i> {{ p.timeline }}</div>
+                </div>
+                {% if p.status == 'ACCEPTED' %}
+                <span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Accepted</span>
+                {% elif p.status == 'REJECTED' %}
+                <span style="background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.25);font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;">Rejected</span>
+                {% endif %}
+            </div>
+            <p style="font-size:14px;color:#374151;line-height:1.7;margin-bottom:0">{{ p.scope }}</p>
+
+            {% if p.status == 'PENDING' %}
+            <div class="d-flex gap-10 mt-3" style="gap:10px">
+                <form method="post" action="/proposal/{{ p.id }}/accept">
+                    <button type="submit" class="btn-accept"><i class="bi bi-check-circle"></i> Accept Proposal</button>
+                </form>
+                <form method="post" action="/proposal/{{ p.id }}/reject">
+                    <button type="submit" class="btn-reject"><i class="bi bi-x-circle"></i> Reject</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 3. AGREEMENT -->
+    {% if agreement %}
+    <div class="section-card">
+        <h2><i class="bi bi-pen"></i> Agreement</h2>
+        <div class="terms-box">{{ agreement.terms_text }}</div>
+
+        {% if agreement.client_approved %}
+        <span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Signed by {{ agreement.client_name_signature }}</span>
+        {% else %}
+        <form method="post" action="/agreement/approve">
+            <input type="hidden" name="agreement_id" value="{{ agreement.id }}">
+            <div class="mb-3">
+                <label style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px;display:block">Type your full name to sign</label>
+                <input type="text" name="client_name_signature" class="sig-input" placeholder="Full Name Signature" required>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="agree-check" required>
+                <label class="form-check-label" for="agree-check" style="font-size:13px;color:var(--muted)">I have read and agree to the terms above.</label>
+            </div>
+            <button type="submit" class="btn-accept"><i class="bi bi-pen"></i> Sign Agreement</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 4. PAYMENT -->
+    {% if payment %}
+    <div class="section-card">
+        <h2><i class="bi bi-credit-card"></i> Payment</h2>
+        <div class="invoice-row"><span>Service Fee</span><span>${{ "%.2f"|format(payment.amount) }}</span></div>
+        <div class="invoice-row total"><span>Total Due</span><span>${{ "%.2f"|format(payment.amount) }}</span></div>
+
+        {% if payment.status == 'PAID' %}
+        <div class="mt-3"><span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Payment Verified by Budasai</span></div>
+        {% if payment.receipt_url %}
+        <div class="mt-3 p-3" style="background:var(--bg);border:1px solid var(--border);border-radius:10px">
+            <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px"><i class="bi bi-file-earmark-check me-1" style="color:var(--green)"></i>Payment Receipt</div>
+            <a href="{{ payment.receipt_url }}" target="_blank" class="btn-accept" style="text-decoration:none;font-size:13px;padding:8px 16px;display:inline-flex;margin-bottom:8px">
+                <i class="bi bi-download"></i> Download Receipt
+            </a>
+            <div class="expiry-notice">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                {% if payment.receipt_expiry_note %}{{ payment.receipt_expiry_note }}{% else %}This receipt link may expire. We have also sent the same document to your registered email for your records.{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% elif payment.client_approved %}
+        <div class="mt-3">
+            <span class="approved-tag"><i class="bi bi-hourglass-split"></i> Proof Submitted — Awaiting Verification</span>
+            {% if payment.proof_url %}
+            <div style="margin-top:8px;font-size:12px;color:var(--muted)">Submitted proof: <a href="{{ payment.proof_url }}" target="_blank" style="color:var(--blue)">View</a></div>
+            {% endif %}
+        </div>
+
+        {% else %}
+        {# Show payment options if provided by admin #}
+        {% set opts = payment.payment_options %}
+        {% if opts %}
+        <div style="margin-top:16px;margin-bottom:4px;font-size:13px;font-weight:700;color:var(--text)">Pay using any of the following methods:</div>
+
+        {% if opts.get('qr_url') %}
+        <div class="pay-option-box">
+            <div class="pay-option-title"><i class="bi bi-qr-code me-1"></i>Scan QR Code</div>
+            <img src="{{ opts['qr_url'] }}" alt="Payment QR" style="max-width:180px;border-radius:8px;border:1px solid var(--border)">
+        </div>
+        {% endif %}
+
+        {% if opts.get('payment_link') %}
+        <div class="pay-option-box">
+            <div class="pay-option-title"><i class="bi bi-link-45deg me-1"></i>Payment Link</div>
+            <a href="{{ opts['payment_link'] }}" target="_blank" class="btn-accept" style="text-decoration:none;font-size:13px;padding:9px 18px;display:inline-flex">
+                <i class="bi bi-box-arrow-up-right"></i> Pay Now
+            </a>
+        </div>
+        {% endif %}
+
+        {% if opts.get('bank_details') %}
+        {% set bd = opts['bank_details'] %}
+        <div class="pay-option-box">
+            <div class="pay-option-title"><i class="bi bi-bank me-1"></i>Bank Transfer</div>
+            {% if bd.get('bank_name') %}<div style="font-size:13px"><span style="color:var(--muted);min-width:120px;display:inline-block">Bank</span> {{ bd['bank_name'] }}</div>{% endif %}
+            {% if bd.get('account_name') %}<div style="font-size:13px"><span style="color:var(--muted);min-width:120px;display:inline-block">Account Name</span> {{ bd['account_name'] }}</div>{% endif %}
+            {% if bd.get('account_number') %}<div style="font-size:13px"><span style="color:var(--muted);min-width:120px;display:inline-block">Account No.</span> <code>{{ bd['account_number'] }}</code></div>{% endif %}
+            {% if bd.get('ifsc_swift') %}<div style="font-size:13px"><span style="color:var(--muted);min-width:120px;display:inline-block">IFSC / SWIFT</span> <code>{{ bd['ifsc_swift'] }}</code></div>{% endif %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <div style="margin-top:20px">
+            <p style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">Upload Payment Proof</p>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:14px">After making payment, upload a screenshot or document link as proof. Our team will verify and approve it.</p>
+            <form method="post" action="/payment/submit-proof">
+                <input type="hidden" name="payment_id" value="{{ payment.id }}">
+                <div class="mb-3">
+                    <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px">Link to payment proof (Google Drive, Dropbox, etc.)</label>
+                    <input type="url" name="proof_url" class="proof-input" placeholder="https://drive.google.com/..." required>
+                </div>
+                <button type="submit" class="btn-accept"><i class="bi bi-upload"></i> Submit Proof</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 5. PROGRESS UPDATES -->
+    {% if updates %}
+    <div class="section-card">
+        <h2><i class="bi bi-activity"></i> Progress Updates</h2>
+        <ul class="update-list">
+            {% for u in updates %}
+            <li class="update-item">
+                <div class="update-dot"></div>
+                <div>
+                    <div class="update-msg">{{ u.message }}</div>
+                    <div class="update-meta">{{ u.created_at[:16].replace('T', ' ') }} UTC &nbsp;·&nbsp; {{ u.created_by }}</div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- 6. DELIVERY -->
+    {% if delivery %}
+    <div class="section-card">
+        <h2><i class="bi bi-box-seam"></i> Delivery</h2>
+        <div class="delivery-box">
+            <p style="font-size:14px;color:#374151;margin-bottom:14px">{{ delivery.delivery_note }}</p>
+            {% if delivery.file_url %}
+            <a href="{{ delivery.file_url }}" target="_blank" class="btn-accept" style="text-decoration:none;margin-bottom:16px;display:inline-flex">
+                <i class="bi bi-download"></i> Download Deliverable
+            </a>
+            {% endif %}
+
+            {% if delivery.client_approved %}
+            <div class="mt-3"><span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Delivery Approved</span></div>
+            {% elif delivery.out_of_scope %}
+            <div class="mt-3">
+                <span style="background:rgba(245,158,11,.1);color:#b45309;border:1px solid rgba(245,158,11,.3);font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:5px">
+                    <i class="bi bi-exclamation-triangle"></i> Marked as Out of Scope
+                </span>
+                {% if delivery.out_of_scope_reason %}
+                <p style="font-size:13px;color:var(--muted);margin-top:8px">Reason: {{ delivery.out_of_scope_reason }}</p>
+                {% endif %}
+                <p style="font-size:12px;color:var(--muted);margin-top:6px">Our team has been notified and will review your concern.</p>
+            </div>
+            {% else %}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <form method="post" action="/delivery/approve">
+                    <input type="hidden" name="delivery_id" value="{{ delivery.id }}">
+                    <button type="submit" class="btn-accept"><i class="bi bi-check2-circle"></i> Approve Delivery</button>
+                </form>
+                <button type="button" class="btn-reject" onclick="document.getElementById('oos-form').style.display='block';this.style.display='none'">
+                    <i class="bi bi-flag"></i> Mark as Out of Scope
+                </button>
+            </div>
+            <div id="oos-form" style="display:none;margin-top:16px;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:16px">
+                <p style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:10px"><i class="bi bi-exclamation-triangle me-1"></i>Tell us what's not matching the agreed scope:</p>
+                <form method="post" action="/delivery/out-of-scope">
+                    <input type="hidden" name="delivery_id" value="{{ delivery.id }}">
+                    <textarea name="reason" style="width:100%;padding:10px;border:1px solid rgba(245,158,11,.3);border-radius:8px;font-size:13px;min-height:80px;margin-bottom:10px;outline:none" placeholder="Describe what was expected vs what was delivered..."></textarea>
+                    <button type="submit" class="btn-reject" style="border-color:#f59e0b;color:#b45309"><i class="bi bi-send"></i> Submit</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- REJECT PROJECT (only when admin enables it) -->
+    {% if service_request.client_can_reject and service_request.status not in ('COMPLETED', 'REJECTED') %}
+    <div class="section-card" style="border-color:rgba(239,68,68,.2)">
+        <h2 style="color:var(--red)"><i class="bi bi-x-octagon"></i> Reject Project</h2>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:16px">You have been given the option to reject this project. This action cannot be undone.</p>
+        {% if service_request.refund_enabled %}
+        <div class="expiry-notice" style="margin-bottom:16px"><i class="bi bi-arrow-counterclockwise me-2"></i><strong>Refund eligible.</strong>
+            {% if service_request.refund_amount %}A refund of <strong>${{ "%.2f"|format(service_request.refund_amount) }}</strong> will be processed after rejection.{% else %}A refund will be processed after rejection. Our team will contact you with details.{% endif %}
+        </div>
+        {% endif %}
+        <button type="button" onclick="document.getElementById('reject-confirm').style.display='block';this.style.display='none'"
+            style="background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;cursor:pointer">
+            <i class="bi bi-x-circle me-1"></i> Reject This Project
+        </button>
+        <div id="reject-confirm" style="display:none;margin-top:12px;background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:16px">
+            <p style="font-size:13px;color:#991b1b;font-weight:600;margin-bottom:12px">Are you sure? This will permanently close the project.</p>
+            <form method="post" action="/project/reject">
+                <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                <button type="submit" style="background:var(--red);color:#fff;border:none;padding:10px 22px;border-radius:9px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px">
+                    Yes, Reject Project
+                </button>
+                <button type="button" onclick="document.getElementById('reject-confirm').style.display='none';document.querySelector('[onclick*=reject-confirm]').style.display=''"
+                    style="background:transparent;border:1px solid var(--border);padding:10px 18px;border-radius:9px;font-size:14px;cursor:pointer;color:var(--muted)">
+                    Cancel
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- REFUND STATUS (shown when rejected + refund enabled) -->
+    {% if service_request.status == 'REJECTED' and service_request.refund_enabled %}
+    {% if service_request.refund_completed %}
+    <div class="section-card" style="border-color:rgba(16,185,129,.3)">
+        <h2 style="color:var(--green)"><i class="bi bi-check-circle-fill"></i> Refund Completed</h2>
+        <p style="font-size:14px;color:var(--muted);margin-bottom:0">
+            Your refund has been successfully processed.
+            {% if service_request.refund_amount %}<br><strong style="color:var(--text);font-size:16px">${{ "%.2f"|format(service_request.refund_amount) }}</strong> has been refunded to your original payment method.{% endif %}
+            Please allow 3–5 business days for the amount to reflect in your account.
+        </p>
+    </div>
+    {% else %}
+    <div class="section-card" style="border-color:rgba(245,158,11,.3)">
+        <h2 style="color:var(--yellow)"><i class="bi bi-arrow-counterclockwise"></i> Refund in Process</h2>
+        <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+            {% if service_request.refund_amount %}
+            <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:16px 22px;text-align:center;flex-shrink:0">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#b45309;margin-bottom:4px">Refund Amount</div>
+                <div style="font-size:1.6rem;font-weight:800;color:var(--text);letter-spacing:-1px">${{ "%.2f"|format(service_request.refund_amount) }}</div>
+            </div>
+            {% endif %}
+            <p style="font-size:14px;color:var(--muted);margin:0;line-height:1.7;padding-top:4px">
+                Your refund has been approved and is currently being processed by our team.
+                We will notify you once it is completed. Please allow 5–10 business days.
+                {% if not service_request.refund_amount %}<br><span style="font-size:13px;color:#b45309"><i class="bi bi-info-circle me-1"></i>The exact refund amount will be confirmed by our team shortly.</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- FEEDBACK & REVIEW (shown when COMPLETED and no review submitted yet) -->
+    {% if service_request.status == 'COMPLETED' %}
+    <div class="section-card" style="border-color:rgba(245,158,11,.2)">
+        <h2><i class="bi bi-star-half" style="color:#f59e0b"></i> Leave a Review</h2>
+        {% if review %}
+        <!-- Already submitted -->
+        <div style="margin-bottom:12px">
+            {% for i in range(1,6) %}
+            <i class="bi bi-star{% if i <= review.star_rating %}-fill{% endif %}" style="color:#f59e0b;font-size:20px"></i>
+            {% endfor %}
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--text);font-style:italic;margin-bottom:12px">
+            &ldquo;{{ review.remark }}&rdquo;
+        </div>
+        <span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Review Submitted</span>
+        {% if review.admin_reply %}
+        <div style="margin-top:14px;background:rgba(60,131,246,.05);border:1px solid rgba(60,131,246,.15);border-radius:8px;padding:12px 16px">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:6px"><i class="bi bi-reply-fill me-1"></i>Reply from Budasai</div>
+            <div style="font-size:14px;color:var(--text)">{{ review.admin_reply }}</div>
+        </div>
+        {% endif %}
+        {% else %}
+        <p style="font-size:14px;color:var(--muted);margin-bottom:20px">How was your experience with our service? Your feedback helps us improve.</p>
+        <form method="post" action="/review/submit" id="review-form">
+            <input type="hidden" name="request_id" value="{{ service_request.id }}">
+            <div style="margin-bottom:18px">
+                <label style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:10px">Your Rating *</label>
+                <div class="star-rating">
+                    <input type="radio" name="star_rating" id="s5" value="5" required><label for="s5" title="5 stars">&#9733;</label>
+                    <input type="radio" name="star_rating" id="s4" value="4"><label for="s4" title="4 stars">&#9733;</label>
+                    <input type="radio" name="star_rating" id="s3" value="3"><label for="s3" title="3 stars">&#9733;</label>
+                    <input type="radio" name="star_rating" id="s2" value="2"><label for="s2" title="2 stars">&#9733;</label>
+                    <input type="radio" name="star_rating" id="s1" value="1"><label for="s1" title="1 star">&#9733;</label>
+                </div>
+            </div>
+            <div style="margin-bottom:18px">
+                <label style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:8px">Your Remark *</label>
+                <textarea name="remark" rows="4" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:14px;color:var(--text);outline:none;resize:vertical;background:var(--bg);transition:border-color .2s" onfocus="this.style.borderColor='var(--blue)';this.style.background='#fff'" onblur="this.style.borderColor='var(--border)';this.style.background='var(--bg)'" placeholder="Share your experience with our service and team..." required></textarea>
+            </div>
+            <button type="submit" class="btn-accept"><i class="bi bi-send"></i> Submit Review</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- NO DATA YET -->
+    {% if not proposals and not agreement and not payment and not updates and not delivery %}
+    <div class="section-card text-center" style="padding:48px 24px">
+        <i class="bi bi-hourglass-split" style="font-size:32px;color:var(--muted);margin-bottom:14px;display:block"></i>
+        <p style="color:var(--muted);font-size:14px;margin:0">Our team has received your request and will send a proposal shortly.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- FLOATING REFRESH BUTTON -->
+<div id="refresh-fab" style="position:fixed;bottom:28px;right:28px;z-index:9999">
+    <button onclick="manualRefresh()" title="Refresh page status"
+        style="display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:none;padding:11px 20px;border-radius:50px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.25);transition:all .2s"
+        onmouseover="this.style.background='var(--blue)';this.style.transform='translateY(-2px)'" onmouseout="this.style.background='var(--ink)';this.style.transform=''">
+        <i class="bi bi-arrow-clockwise" id="fab-icon"></i>
+        Refresh
+    </button>
+</div>
+
+<script>
+function manualRefresh() {
+    var icon = document.getElementById('fab-icon');
+    icon.style.transition = 'transform 0.5s';
+    icon.style.transform = 'rotate(360deg)';
+    setTimeout(function() { window.location.reload(); }, 300);
+}
+</script>
+{% endblock %}

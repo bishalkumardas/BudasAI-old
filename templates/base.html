@@ -244,40 +244,18 @@
                     <a class="nav-item nav-link invisible navbar-spacer" aria-hidden="true">Hom</a> <!-- hidden but takes up space -->
                     <a class="nav-item nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">Home</a>
                     <a class="nav-item nav-link {% if request.url.path == '/story' %}active{% endif %}"
-                        href="/story">Story</a>
+                        href="/story">Agency Story</a>
                     <a class="nav-item nav-link {% if request.url.path == '/ai-tools' %}active{% endif %}"
                         href="/ai-tools">AI Rating</a>
                     <a class="nav-item nav-link {% if request.url.path == '/products' %}active{% endif %}"
-                        href="/products">Products</a>
+                        href="/products">Services</a>
                     <a class="nav-item nav-link {% if request.url.path == '/blog' %}active{% endif %}"
                         href="/blog">Blog</a>
                     <a class="nav-item nav-link {% if request.url.path == '/about' %}active{% endif %}"
-                        href="/about">About</a>
-                    <div class="pbw" id="premium-nav-wrapper">
-                        <span class="stag si" id="premium-stag"><span class="dot di"></span>Inactive</span>
-                        <a href="/premium" class="pbtn pi" id="premium-nav-btn">
-                            <div class="underglow"></div>
-                            <div class="robot-face" id="premium-robot-face">
-                                <svg viewBox="0 0 24 24" fill="none" overflow="visible">
-                                    <rect x="4" y="6" width="16" height="13" rx="2.5" fill="rgba(239,68,68,.06)" stroke="#ef4444" stroke-opacity=".55" stroke-width="1.4"/>
-                                    <line x1="12" y1="6" x2="12" y2="3.2" stroke="#ef4444" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>
-                                    <circle cx="12" cy="2.8" r=".9" fill="#ef4444" fill-opacity=".5"/>
-                                    <circle cx="9" cy="11.5" r="1.5" fill="#ef4444" fill-opacity=".6"/>
-                                    <circle cx="15" cy="11.5" r="1.5" fill="#ef4444" fill-opacity=".6"/>
-                                    <path d="M9.5 15.8 Q12 13.8 14.5 15.8" stroke="#ef4444" stroke-opacity=".6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-                                    <ellipse cx="9.2" cy="13.4" rx=".5" ry=".8" fill="#ef4444" fill-opacity=".25"/>
-                                    <ellipse cx="14.8" cy="13.4" rx=".5" ry=".8" fill="#ef4444" fill-opacity=".25"/>
-                                    <rect x="2" y="9.8" width="2.2" height="3" rx="1" fill="#ef4444" fill-opacity=".4"/>
-                                    <rect x="19.8" y="9.8" width="2.2" height="3" rx="1" fill="#ef4444" fill-opacity=".4"/>
-                                </svg>
-                            </div>
-                            <span class="lbl">Premium</span>
-                            <svg class="ricon" viewBox="0 0 16 16" fill="none" id="premium-ricon">
-                                <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#ef4444" stroke-opacity=".5" stroke-width="1.3"/>
-                                <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="#ef4444" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>
-                            </svg>
-                        </a>
-                    </div>
+                        href="/about">Contact</a>
+                    <a href="/client-dashboard" class="premium-btn d-inline-flex align-items-center gap-2" style="text-decoration:none;">
+                        Client Dashboard
+                    </a>
                 </div>
 
                 <!-- Auth button inside collapse -->
@@ -344,30 +322,42 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const supabase = window.supabase.createClient(
-            "{{ supabase_public_url }}",
-            "{{ supabase_anon_key }}"
-        );
+        (function() {
+            const supabaseLib = window.supabase;
+            if (!supabaseLib || typeof supabaseLib.createClient !== 'function') {
+                console.error('Supabase JS is not loaded.');
+                return;
+            }
 
-        /* Google login */
-        async function loginGoogle() {
-            await supabase.auth.signInWithOAuth({
-                provider: 'google'
-            });
-        }
+            window.supabaseClient = window.supabaseClient || supabaseLib.createClient(
+                "{{ supabase_public_url }}",
+                "{{ supabase_anon_key }}"
+            );
+            const supabase = window.supabaseClient;
 
-        /* Email signup */
-        async function signupEmail() {
-            const email = document.getElementById("signup_email").value;
-            const password = document.getElementById("signup_password").value;
+            /* Google login */
+            async function loginGoogle() {
+                await supabase.auth.signInWithOAuth({
+                    provider: 'google'
+                });
+            }
 
-            await supabase.auth.signUp({
-                email: email,
-                password: password
-            });
+            /* Email signup */
+            async function signupEmail() {
+                const email = document.getElementById("signup_email").value;
+                const password = document.getElementById("signup_password").value;
 
-            alert("Check your email to confirm signup");
-        }
+                await supabase.auth.signUp({
+                    email: email,
+                    password: password
+                });
+
+                alert("Check your email to confirm signup");
+            }
+
+            window.loginGoogle = loginGoogle;
+            window.signupEmail = signupEmail;
+        })();
     </script>
 
 
@@ -544,7 +534,7 @@
             <div class="col-12 col-lg-4 text-lg-start">
                 <img class="logo-img" src="/static/images/budasai-logo.png" alt="BUDASAI">
                 <p class="footer-tagline mt-3">
-                    Simplifying AI. Automating your workflows.
+                    Human Operations &amp; Data Support for busy business teams.
                 </p>
             </div>
 
@@ -553,11 +543,11 @@
                 <h6 class="footer-heading">Navigate</h6>
                 <div class="footer-links d-flex flex-column align-items-center align-items-lg-start">
                     <a href="/">Home</a>
-                    <a href="/story">Story</a>
+                    <a href="/story">Agency Story</a>
                     <a href="/ai-tools">AI Rating</a>
-                    <a href="/products">Products</a>
+                    <a href="/products">Services</a>
                     <a href="/blog">Blog</a>
-                    <a href="/about">About</a>
+                    <a href="/about">Contact</a>
                 </div>
             </div>
 

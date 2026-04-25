@@ -22,6 +22,7 @@ from utils.currency import get_price_context, calculate_price
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+templates.env.auto_reload = True
 
 
 # Add this near the top of pages.py
@@ -41,13 +42,14 @@ COOKIE_SECURE = BASE_URL.startswith("https://")
 
 
 def _set_auth_cookies(response: Response, access_token: str, refresh_token: str | None) -> None:
+    cookie_samesite = "none" if COOKIE_SECURE else "lax"
     response.set_cookie(
         "sb-access-token",
         access_token,
         httponly=True,
         max_age=ONE_MONTH_SECONDS,
         path="/",
-        samesite="lax",
+        samesite=cookie_samesite,
         secure=COOKIE_SECURE,
     )
     if refresh_token:
@@ -57,7 +59,7 @@ def _set_auth_cookies(response: Response, access_token: str, refresh_token: str 
             httponly=True,
             max_age=ONE_MONTH_SECONDS,
             path="/",
-            samesite="lax",
+            samesite=cookie_samesite,
             secure=COOKIE_SECURE,
         )
 
@@ -87,7 +89,7 @@ def _extract_session_tokens(refresh_result) -> tuple[str | None, str | None, obj
 
 def resolve_auth_from_cookies(request: Request) -> dict:
     access_token = request.cookies.get("sb-access-token")
-    refresh_token = request.cookies.get("sb-refresh-token")
+    refresh_token = request.cookies.get("sb-refresh-token") or None
     user = None
     refreshed = False
 
@@ -167,6 +169,87 @@ def _parse_plan_ids(raw_value) -> list:
         except Exception:
             return []
     return []
+
+
+def _normalize_tool_chips(raw_chips) -> list:
+    if raw_chips is None:
+        return []
+    if isinstance(raw_chips, str):
+        try:
+            parsed = json.loads(raw_chips)
+            if isinstance(parsed, list):
+                raw_chips = parsed
+        except Exception:
+            raw_chips = [c.strip() for c in raw_chips.split(',') if c.strip()]
+    normalized = []
+    if isinstance(raw_chips, list):
+        for chip in raw_chips:
+            if isinstance(chip, dict):
+                normalized.append({
+                    'name': chip.get('name') or chip.get('label') or '',
+                    'emoji': chip.get('emoji') or chip.get('icon') or '',
+                })
+            else:
+                normalized.append({
+                    'name': str(chip),
+                    'emoji': '',
+                })
+    return normalized
+
+
+def _normalize_result_summary(raw_summary) -> list:
+    if raw_summary is None:
+        return []
+    if isinstance(raw_summary, str):
+        try:
+            parsed = json.loads(raw_summary)
+            if isinstance(parsed, list):
+                raw_summary = parsed
+        except Exception:
+            return []
+    normalized = []
+    if isinstance(raw_summary, list):
+        for item in raw_summary:
+            if isinstance(item, dict):
+                normalized.append({
+                    'value': item.get('value') or item.get('count') or '',
+                    'label': item.get('label') or item.get('name') or '',
+                    'color': item.get('color') or '#ffffff',
+                })
+            else:
+                normalized.append({'value': str(item), 'label': '', 'color': '#ffffff'})
+    return normalized
+
+
+def _normalize_benchmarks(raw_benchmarks) -> dict:
+    if raw_benchmarks is None:
+        return {}
+    if isinstance(raw_benchmarks, str):
+        try:
+            parsed = json.loads(raw_benchmarks)
+            if isinstance(parsed, dict):
+                raw_benchmarks = parsed
+        except Exception:
+            return {}
+
+    if not isinstance(raw_benchmarks, dict):
+        return {}
+
+    normalized = {}
+    for name, value in raw_benchmarks.items():
+        key = str(name or '').strip()
+        if not key or value in (None, ''):
+            continue
+        try:
+            normalized[key] = round(float(value), 2)
+        except Exception:
+            normalized[key] = value
+    return normalized
+
+
+def _normalize_premium_tab_key(raw_tab: str | None) -> str:
+    # All tabs will be normalized to 'compare' - only compare tools are available
+    return 'compare'
 
 
 async def get_entitlement_state(token: str | None) -> dict:
@@ -261,23 +344,6 @@ async def get_entitlement_state(token: str | None) -> dict:
                     premium_expired = status == "expired"
             except Exception:
                 pass
-
-    # Legacy fallback: active orders table check.
-    if not has_paid_premium and not premium_expired and user_id:
-        try:
-            order_res = (
-                supabase
-                .table("orders")
-                .select("id")
-                .eq("user_id", user_id)
-                .eq("plan_id", premium_plan_id)
-                .eq("status", "active")
-                .limit(1)
-                .execute()
-            )
-            has_paid_premium = bool(order_res.data)
-        except Exception:
-            pass
 
     state["has_premium"] = has_admin_premium or has_paid_premium
     state["premium_expired"] = premium_expired and not state["has_premium"]
@@ -437,12 +503,12 @@ async def home(request: Request):
         
         return response
     except Exception as e:
-        print(f"❌ [HOME ROUTE #{route_id}] Error: {type(e).__name__}: {str(e)}")
+        print(f"[ERROR] [HOME ROUTE #{route_id}] Error: {type(e).__name__}: {str(e)}")
         import traceback
         traceback.print_exc()
         
         # Return basic fallback
-        print(f"🔵 [HOME ROUTE #{route_id}] Using fallback template...")
+        print(f"[HOME ROUTE #{route_id}] Using fallback template...")
         try:
             return templates.TemplateResponse(
                 "home.html", 
@@ -457,7 +523,7 @@ async def home(request: Request):
                 }
             )
         except Exception as e2:
-            print(f"❌ [HOME ROUTE #{route_id}] Fallback also failed: {e2}")
+            print(f"[ERROR] [HOME ROUTE #{route_id}] Fallback also failed: {e2}")
             return HTMLResponse(
                 f"<html><body><h1>Error</h1><p>{str(e)}</p><p>{str(e2)}</p></body></html>",
                 status_code=500
@@ -533,333 +599,43 @@ async def product_detail(request: Request):
 async def premium_page(request: Request):
     ctx = await get_price_context(request)
     currency = ctx.get("currency", "INR")
+    plans = []
 
-    premium_plan_id = "bdb81597-0b54-4f0e-acea-b88fecf1cb14"
-    premium_price = 99
-    premium_original_price = None
-    premium_discount_percent = 0
-    premium_plan_name = "Premium Workflow Vault"
-
-    auth_state = resolve_auth_from_cookies(request)
-    entitlement = await get_entitlement_state(auth_state.get("access_token"))
-    has_premium = entitlement.get("has_premium", False)
-
-    # ── If premium user, fetch AI tools for dropdown and show content page ──
-    if has_premium:
-        ai_tools_dropdown = []
-        compare_tools_data = {}
-        premium_tabs = [
-            {"key": "youtube", "label": "YouTube Creator", "icon": "🎬", "color": "#ef4444"},
-            {"key": "instagram", "label": "Instagram Content", "icon": "📸", "color": "#ec4899"},
-            {"key": "analyst", "label": "Data Analyst", "icon": "📊", "color": "#6366f1"},
-        ]
-        premium_tools = []
-        try:
-            tools_res = (
-                supabase.table("ai_tools")
-                .select("id, name, image_url, best_for, quality_score, ease_score, accuracy_score, speed_score, value_score, creativity_score, integration_score, consistency_score, support_score, time_saved_score")
-                .order("display_order", desc=False)
-                .execute()
-            )
-            def _safe_float(v):
-                try: return float(v)
-                except: return 0.0
-
-            for t in (tools_res.data or []):
-                tool_name = t.get("name") or "Untitled"
-                tool_slug = slugify_tool_name(tool_name)
-                scores = [
-                    _safe_float(t.get("quality_score")), _safe_float(t.get("ease_score")),
-                    _safe_float(t.get("accuracy_score")), _safe_float(t.get("speed_score")),
-                    _safe_float(t.get("value_score")), _safe_float(t.get("creativity_score")),
-                    _safe_float(t.get("integration_score")), _safe_float(t.get("consistency_score")),
-                    _safe_float(t.get("support_score")), _safe_float(t.get("time_saved_score")),
-                ]
-                overall = round(sum(scores) / len(scores), 1) if scores else 0.0
-                ai_tools_dropdown.append({
-                    "id": t.get("id"),
-                    "name": tool_name,
-                    "slug": tool_slug,
-                    "icon": infer_tool_icon(tool_name),
-                    "image_url": t.get("image_url") or "",
-                    "best_for": t.get("best_for") or "",
-                    "overall": overall,
-                })
-                compare_tools_data[tool_slug] = {
-                    "name": tool_name,
-                    "slug": tool_slug,
-                    "icon": infer_tool_icon(tool_name),
-                    "image_url": t.get("image_url") or "",
-                    "tagline": (t.get("best_for") or "Data not updated yet"),
-                    "overall": overall,
-                    "scores": {
-                        "Output Quality": _safe_float(t.get("quality_score")),
-                        "Ease of Use": _safe_float(t.get("ease_score")),
-                        "Accuracy": _safe_float(t.get("accuracy_score")),
-                        "Speed": _safe_float(t.get("speed_score")),
-                        "Value for Money": _safe_float(t.get("value_score")),
-                        "Creativity": _safe_float(t.get("creativity_score")),
-                        "Integration": _safe_float(t.get("integration_score")),
-                        "Consistency": _safe_float(t.get("consistency_score")),
-                        "Support & Updates": _safe_float(t.get("support_score")),
-                        "Time Saved": _safe_float(t.get("time_saved_score")),
-                    },
-                    "benchmarks": {
-                        "MMLU": None,
-                        "HumanEval": None,
-                        "GSM8K": None,
-                        "HellaSwag": None,
-                        "TruthfulQA": None,
-                    },
-                    "details": {
-                        "Company": "Data not updated yet",
-                        "Founded": "Data not updated yet",
-                        "Headquarters": "Data not updated yet",
-                        "Website": "Data not updated yet",
-                        "Best For": (t.get("best_for") or "Data not updated yet"),
-                    },
-                    "pros": ["Data not updated yet"],
-                    "cons": ["Data not updated yet"],
-                    "pricing": [{"name": "Plan", "price": "Data not updated yet", "desc": "Data not updated yet"}],
-                    "usecases": [{"icon": "📌", "title": "Use Case", "desc": "Data not updated yet"}],
-                }
-        except Exception as e:
-            print(f"Error loading AI tools for premium content: {e}")
-
-        try:
-            workflows_res = (
-                supabase.table("premium_workflows")
-                .select("id, tool, tab, difficulty, eyebrow_text, eyebrow_color, panel_title, description, stat_pills, tool_chips, result_summary")
-                .order("tool")
-                .order("tab")
-                .execute()
-            )
-            workflow_rows = workflows_res.data or []
-            workflow_ids = [row.get("id") for row in workflow_rows if row.get("id")]
-
-            steps_by_workflow = {}
-            results_by_workflow = {}
-
-            if workflow_ids:
-                steps_res = (
-                    supabase.table("premium_workflow_steps")
-                    .select("workflow_id, phase_number, phase_name, step_number, title, tools_used, badge_color, step_num_color, time_estimate, description, prompt, expected_output, pro_tip")
-                    .in_("workflow_id", workflow_ids)
-                    .order("workflow_id")
-                    .order("phase_number")
-                    .order("step_number")
-                    .execute()
-                )
-                for row in (steps_res.data or []):
-                    steps_by_workflow.setdefault(row.get("workflow_id"), []).append(row)
-
-                results_res = (
-                    supabase.table("premium_workflow_results")
-                    .select("workflow_id, stat_number, value, label, color")
-                    .in_("workflow_id", workflow_ids)
-                    .order("workflow_id")
-                    .order("stat_number")
-                    .execute()
-                )
-                for row in (results_res.data or []):
-                    results_by_workflow.setdefault(row.get("workflow_id"), []).append({
-                        "value": row.get("value") or "",
-                        "label": row.get("label") or "",
-                        "color": row.get("color") or "#ffffff",
-                    })
-
-            workflow_lookup = {}
-            workflow_name_lookup = {}
-            for row in workflow_rows:
-                workflow_id = row.get("id")
-                tool_name = (row.get("tool") or "Untitled Tool").strip() or "Untitled Tool"
-                tool_slug = slugify_tool_name(tool_name)
-                tab_key = (row.get("tab") or "").strip().lower()
-                phases_map = {}
-                for step in steps_by_workflow.get(workflow_id, []):
-                    phase_number = step.get("phase_number") or 0
-                    if phase_number not in phases_map:
-                        phases_map[phase_number] = {
-                            "phase_name": step.get("phase_name") or f"Phase {phase_number}",
-                            "steps": [],
-                        }
-                    phases_map[phase_number]["steps"].append({
-                        "title": step.get("title") or "",
-                        "tools_used": step.get("tools_used") or "",
-                        "badge_color": step.get("badge_color") or "",
-                        "step_num_color": step.get("step_num_color") or "",
-                        "time_estimate": step.get("time_estimate") or "",
-                        "description": step.get("description") or "",
-                        "prompt": step.get("prompt") or "",
-                        "expected_output": step.get("expected_output") or "",
-                        "pro_tip": step.get("pro_tip") or "",
-                    })
-
-                phases = [phases_map[k] for k in sorted(phases_map.keys())]
-                result_summary = results_by_workflow.get(workflow_id) or (row.get("result_summary") or [])
-                tool_chips = row.get("tool_chips") or []
-                step_count = sum(len(phase.get("steps") or []) for phase in phases)
-                workflow_lookup[(tool_slug, tab_key)] = {
-                    "id": workflow_id,
-                    "tool": tool_name,
-                    "tab": tab_key,
-                    "difficulty": row.get("difficulty") or "Beginner",
-                    "eyebrow_text": row.get("eyebrow_text") or "",
-                    "eyebrow_color": row.get("eyebrow_color") or "",
-                    "panel_title": row.get("panel_title") or "",
-                    "description": row.get("description") or "",
-                    "tool_chips": tool_chips,
-                    "result_summary": result_summary,
-                    "phases": phases,
-                    "phase_count": len(phases),
-                    "step_count": step_count,
-                    "tools_count": len(tool_chips),
-                    "estimated_time": (result_summary[0].get("value") if result_summary else ""),
-                }
-                workflow_name_lookup[tool_slug] = tool_name
-
-            for tool in ai_tools_dropdown:
-                tool_tabs = {tab["key"]: workflow_lookup.get((tool["slug"], tab["key"])) for tab in premium_tabs}
-                premium_tools.append({
-                    **tool,
-                    "tabs": tool_tabs,
-                })
-
-            existing_slugs = {tool["slug"] for tool in premium_tools}
-            extra_slugs = {slug for (slug, _tab) in workflow_lookup.keys() if slug not in existing_slugs}
-            for slug in sorted(extra_slugs):
-                premium_tools.append({
-                    "id": None,
-                    "name": workflow_name_lookup.get(slug, slug.replace("-", " ").title()),
-                    "slug": slug,
-                    "icon": infer_tool_icon(workflow_name_lookup.get(slug, slug)),
-                    "image_url": "",
-                    "best_for": "",
-                    "overall": 0,
-                    "tabs": {tab["key"]: workflow_lookup.get((slug, tab["key"])) for tab in premium_tabs},
-                })
-
-        except Exception as e:
-            print(f"Error loading premium workflow content: {e}")
-
-        initial_premium_tool = premium_tools[0] if premium_tools else {
-            "slug": "claude",
-            "name": "Claude",
-            "icon": "🤖",
-        }
-        compare_tools = [compare_tools_data[tool["slug"]] for tool in premium_tools if tool.get("slug") in compare_tools_data]
-        if not compare_tools:
-            compare_tools = [{
-                "name": "Claude",
-                "slug": "claude",
-                "icon": "🤖",
-                "image_url": "",
-                "tagline": "Data not updated yet",
-                "overall": 0,
-                "scores": {
-                    "Output Quality": 0,
-                    "Ease of Use": 0,
-                    "Accuracy": 0,
-                    "Speed": 0,
-                    "Value for Money": 0,
-                    "Creativity": 0,
-                    "Integration": 0,
-                    "Consistency": 0,
-                    "Support & Updates": 0,
-                    "Time Saved": 0,
-                },
-                "benchmarks": {"MMLU": None, "HumanEval": None, "GSM8K": None, "HellaSwag": None, "TruthfulQA": None},
-                "details": {"Company": "Data not updated yet", "Founded": "Data not updated yet", "Headquarters": "Data not updated yet", "Website": "Data not updated yet", "Best For": "Data not updated yet"},
-                "pros": ["Data not updated yet"],
-                "cons": ["Data not updated yet"],
-                "pricing": [{"name": "Plan", "price": "Data not updated yet", "desc": "Data not updated yet"}],
-                "usecases": [{"icon": "📌", "title": "Use Case", "desc": "Data not updated yet"}],
-            }]
-        compare_default_slugs = [tool.get("slug") for tool in compare_tools[:3] if tool.get("slug")]
-        if not compare_default_slugs and compare_tools:
-            compare_default_slugs = [compare_tools[0].get("slug")]
-        compare_tools_json = {tool.get("slug"): tool for tool in compare_tools if tool.get("slug")}
-
-        response = templates.TemplateResponse(
-            "premium_content.html",
-            {
-                "request": request,
-                "ai_tools": ai_tools_dropdown,
-                "premium_tools": premium_tools,
-                "premium_tabs": premium_tabs,
-                "initial_premium_tool_slug": initial_premium_tool.get("slug", "claude"),
-                "initial_premium_tool_name": initial_premium_tool.get("name", "Claude"),
-                "initial_premium_tool_icon": initial_premium_tool.get("icon", "🤖"),
-                "compare_tools": compare_tools,
-                "compare_default_slugs": compare_default_slugs,
-                "compare_tools_json": json.dumps(compare_tools_json),
-                **ctx,
-            },
-        )
-        if auth_state.get("refreshed") and auth_state.get("access_token"):
-            _set_auth_cookies(response, auth_state.get("access_token"), auth_state.get("refresh_token"))
-        return response
-
-    # ── Non-premium: show pricing/sales page ──
     try:
         plan_res = (
             supabase
             .table("pricing_plans")
-            .select("id, plan_name, price_inr, discount_percent")
-            .eq("id", premium_plan_id)
-            .limit(1)
-            .execute()
-        )
-
-        if plan_res.data:
-            plan = plan_res.data[0]
-            base_price_inr = float(plan.get("price_inr") or 99)
-            premium_discount_percent = float(plan.get("discount_percent") or 0)
-            premium_plan_name = (plan.get("plan_name") or premium_plan_name).strip()
-
-            premium_price = await calculate_price(currency, int(base_price_inr), premium_discount_percent)
-            if premium_discount_percent > 0:
-                premium_original_price = await calculate_price(currency, int(base_price_inr), 0)
-    except Exception as e:
-        print(f"Error loading premium plan pricing: {e}")
-
-    preview_tools = []
-    try:
-        tools_res = (
-            supabase.table("ai_tools")
-            .select("name")
+            .select(
+                "id,plan_name,plan_heading,plan_subheading,price_inr,discount_percent,price_note,"
+                "features_heading_1,features_list_1,features_heading_2,features_list_2,"
+                "is_active,is_popular,badge_text,button_text,button_url,display_order"
+            )
             .eq("is_active", True)
             .order("display_order", desc=False)
             .execute()
         )
-        for row in (tools_res.data or []):
-            name = (row.get("name") or "").strip()
-            if not name:
-                continue
-            preview_tools.append({
-                "name": name,
-                "icon": infer_tool_icon(name),
-            })
-    except Exception as e:
-        print(f"Error loading preview tools for premium page: {e}")
 
-    response = templates.TemplateResponse(
-        "premium.html",
+        for plan in (plan_res.data or []):
+            price_inr = plan.get("price_inr")
+            discount = float(plan.get("discount_percent") or 0)
+            if price_inr is not None and float(price_inr or 0) > 0:
+                plan["price_display"] = await calculate_price(currency, int(float(price_inr)), discount)
+                plan["original_price_display"] = await calculate_price(currency, int(float(price_inr)), 0) if discount > 0 else None
+            else:
+                plan["price_display"] = None
+                plan["original_price_display"] = None
+            plans.append(plan)
+    except Exception as e:
+        print(f"Error loading support plans: {e}")
+
+    return templates.TemplateResponse(
+        "request_support.html",
         {
             "request": request,
-            "premium_plan_id": premium_plan_id,
-            "premium_checkout_url": "#",
-            "premium_plan_name": premium_plan_name,
-            "premium_price": premium_price,
-            "premium_original_price": premium_original_price,
-            "premium_discount_percent": premium_discount_percent,
-            "preview_tools": preview_tools,
+            "plans": plans,
             **ctx,
         },
     )
-    if auth_state.get("refreshed") and auth_state.get("access_token"):
-        _set_auth_cookies(response, auth_state.get("access_token"), auth_state.get("refresh_token"))
-    return response
 
 
 @router.get("/profile", response_class=HTMLResponse)
@@ -953,37 +729,6 @@ async def profile_page(request: Request):
             )
     except Exception:
         payment_rows = []
-
-    # Fallback source: orders table (legacy flow).
-    if not payment_rows:
-        try:
-            orders_res = (
-                supabase
-                .table("orders")
-                .select("id,plan_id,status,amount,currency,payment_method,created_at,transaction_id,user_id")
-                .eq("user_id", user.id)
-                .order("created_at", desc=True)
-                .limit(25)
-                .execute()
-            )
-            for row in (orders_res.data or []):
-                payment_rows.append(
-                    {
-                        "id": row.get("id"),
-                        "plan_id": row.get("plan_id"),
-                        "plan_name": None,
-                        "status": str(row.get("status") or "pending").lower(),
-                        "amount": row.get("amount"),
-                        "currency": row.get("currency"),
-                        "payment_method": row.get("payment_method"),
-                        "created_at": row.get("created_at"),
-                        "paid_at": row.get("created_at"),
-                        "expires_at": None,
-                        "transaction_id": row.get("transaction_id"),
-                    }
-                )
-        except Exception:
-            payment_rows = []
 
     def _to_dt(value):
         if not value:
@@ -1338,11 +1083,6 @@ async def profile_delete_account(request: Request):
     except Exception:
         pass
 
-    try:
-        supabase.table("orders").delete().eq("user_id", user.id).execute()
-    except Exception:
-        pass
-
     response = JSONResponse({"success": True, "message": "Account data deleted"})
     response.delete_cookie("sb-access-token", path="/")
     response.delete_cookie("sb-refresh-token", path="/")
@@ -1352,13 +1092,6 @@ async def profile_delete_account(request: Request):
 @router.get("/plan-action/{plan_id}")
 async def plan_action(request: Request, plan_id: str):
     auth_state = resolve_auth_from_cookies(request)
-    token = auth_state.get("access_token")
-    if not token:
-        return RedirectResponse(url="/products?login=required", status_code=303)
-
-    user = auth_state.get("user")
-    if not user:
-        return RedirectResponse(url="/products?login=required", status_code=303)
 
     try:
         plan_res = (
@@ -1374,16 +1107,18 @@ async def plan_action(request: Request, plan_id: str):
         if not plan:
             return RedirectResponse(url="/products", status_code=303)
 
-        target_url = (plan.get("button_url") or "/products").strip()
+        target_url = (plan.get("button_url") or "/premium").strip()
         if target_url == "/download-guide":
+            token = auth_state.get("access_token")
+            user = auth_state.get("user")
+            if not token or not user:
+                return RedirectResponse(url="/products?login=required", status_code=303)
             response = RedirectResponse(url="/download-guide", status_code=303)
             if auth_state.get("refreshed") and auth_state.get("access_token"):
                 _set_auth_cookies(response, auth_state.get("access_token"), auth_state.get("refresh_token"))
             return response
-        response = RedirectResponse(url=target_url, status_code=303)
-        if auth_state.get("refreshed") and auth_state.get("access_token"):
-            _set_auth_cookies(response, auth_state.get("access_token"), auth_state.get("refresh_token"))
-        return response
+
+        return RedirectResponse(url=target_url, status_code=303)
     except Exception as e:
         print(f"Error in /plan-action/{plan_id}: {e}")
         return RedirectResponse(url="/products", status_code=303)
@@ -1491,12 +1226,15 @@ async def story(request: Request):
 @router.get("/ai-tools", response_class=HTMLResponse)
 async def ai_tools_rating(request: Request):
     ai_tools = []
+    compare_tools = []
+    compare_default_slugs = []
+    compare_tools_json = {}
 
     try:
         tools_res = (
             supabase.table("ai_tools")
             .select(
-                "name,image_url,best_for,"
+                "id,name,image_url,best_for,"
                 "quality_score,ease_score,accuracy_score,speed_score,value_score,creativity_score,"
                 "integration_score,consistency_score,support_score,time_saved_score,display_order"
             )
@@ -1511,8 +1249,59 @@ async def ai_tools_rating(request: Request):
             except Exception:
                 return 0
 
+        def _safe_float(v):
+            try: return float(v)
+            except: return 0.0
+
         tool_rows = tools_res.data or []
+        tool_ids = [t.get("id") for t in tool_rows if t.get("id") is not None]
+
+        # Get detailed data for comparison
+        detail_rows = []
+        usecase_rows = []
+        if tool_ids:
+            detail_res = (
+                supabase.table("ai_tool_details")
+                .select("ai_tool_id, tagline, company, founded, headquarters, website, pros, cons, pricing, benchmarks")
+                .in_("ai_tool_id", tool_ids)
+                .execute()
+            )
+            detail_rows = detail_res.data or []
+
+            usecase_res = (
+                supabase.table("ai_tool_use_cases")
+                .select("ai_tool_id, title, description, icon, is_active")
+                .in_("ai_tool_id", tool_ids)
+                .eq("is_active", True)
+                .execute()
+            )
+            usecase_rows = usecase_res.data or []
+
+        tool_details_by_id = {row.get("ai_tool_id"): row for row in detail_rows}
+        tool_usecases_by_id = {}
+        for row in usecase_rows:
+            if not row.get("ai_tool_id"):
+                continue
+            tool_usecases_by_id.setdefault(row.get("ai_tool_id"), []).append({
+                "icon": row.get("icon") or "📌",
+                "title": row.get("title") or "Use Case",
+                "desc": row.get("description") or "Data not updated yet",
+            })
+
+        compare_tools_data = {}
         for t in tool_rows:
+            tool_name = t.get("name") or "Untitled"
+            tool_slug = slugify_tool_name(tool_name)
+            tool_id = t.get("id")
+            scores = [
+                _safe_float(t.get("quality_score")), _safe_float(t.get("ease_score")),
+                _safe_float(t.get("accuracy_score")), _safe_float(t.get("speed_score")),
+                _safe_float(t.get("value_score")), _safe_float(t.get("creativity_score")),
+                _safe_float(t.get("integration_score")), _safe_float(t.get("consistency_score")),
+                _safe_float(t.get("support_score")), _safe_float(t.get("time_saved_score")),
+            ]
+            overall = round(sum(scores) / len(scores), 1) if scores else 0.0
+
             ai_tools.append(
                 {
                     "name": t.get("name", "Untitled Tool"),
@@ -1531,14 +1320,82 @@ async def ai_tools_rating(request: Request):
                 }
             )
 
+            # Build comparison data
+            details = tool_details_by_id.get(tool_id) or {}
+            raw_pricing = details.get("pricing") if isinstance(details.get("pricing"), list) else []
+            pricing = []
+            for item in raw_pricing:
+                if not isinstance(item, dict):
+                    continue
+                pricing.append({
+                    "name": item.get("tier") or item.get("name") or "Plan",
+                    "price": item.get("value") or item.get("price") or "Data not updated yet",
+                    "desc": item.get("description") or item.get("value") or item.get("price") or "Data not updated yet",
+                })
+            if not pricing:
+                pricing = [{"name": "Plan", "price": "Data not updated yet", "desc": "Data not updated yet"}]
+
+            usecases = tool_usecases_by_id.get(tool_id) or [{"icon": "📌", "title": "Use Case", "desc": "Data not updated yet"}]
+            pros = details.get("pros") if isinstance(details.get("pros"), list) and details.get("pros") else [t.get("best_for") or "Data not updated yet"]
+            cons = details.get("cons") if isinstance(details.get("cons"), list) and details.get("cons") else ["Data not updated yet"]
+            
+            benchmarks_dict = _normalize_benchmarks(details.get("benchmarks"))
+
+            compare_tools_data[tool_slug] = {
+                "name": tool_name,
+                "slug": tool_slug,
+                "icon": infer_tool_icon(tool_name),
+                "image_url": t.get("image_url") or "",
+                "tagline": (details.get("tagline") or t.get("best_for") or "Data not updated yet"),
+                "overall": overall,
+                "scores": {
+                    "Output Quality": _safe_float(t.get("quality_score")),
+                    "Ease of Use": _safe_float(t.get("ease_score")),
+                    "Accuracy": _safe_float(t.get("accuracy_score")),
+                    "Speed": _safe_float(t.get("speed_score")),
+                    "Value for Money": _safe_float(t.get("value_score")),
+                    "Creativity": _safe_float(t.get("creativity_score")),
+                    "Integration": _safe_float(t.get("integration_score")),
+                    "Consistency": _safe_float(t.get("consistency_score")),
+                    "Support & Updates": _safe_float(t.get("support_score")),
+                    "Time Saved": _safe_float(t.get("time_saved_score")),
+                },
+                "benchmarks": benchmarks_dict,
+                "details": {
+                    "Company": details.get("company") or "Data not updated yet",
+                    "Founded": details.get("founded") or "Data not updated yet",
+                    "Headquarters": details.get("headquarters") or "Data not updated yet",
+                    "Website": details.get("website") or "Data not updated yet",
+                    "Best For": (details.get("tagline") or t.get("best_for") or "Data not updated yet"),
+                },
+                "pros": pros,
+                "cons": cons,
+                "pricing": pricing,
+                "usecases": usecases,
+            }
+
+        # Build compare_tools list and defaults
+        compare_tools = list(compare_tools_data.values())
+        compare_default_slugs = [tool.get("slug") for tool in compare_tools[:3] if tool.get("slug")]
+        if not compare_default_slugs and compare_tools:
+            compare_default_slugs = [compare_tools[0].get("slug")]
+        compare_tools_json = compare_tools_data
+
     except Exception as e:
         print(f"Error loading AI tools data: {e}")
+        # Ensure variables are always valid even on error
+        compare_tools = []
+        compare_default_slugs = []
+        compare_tools_json = {}
 
     return templates.TemplateResponse(
         "ai_tools_rating.html",
         {
             "request": request,
             "ai_tools": ai_tools,
+            "compare_tools": compare_tools,
+            "compare_default_slugs": compare_default_slugs,
+            "compare_tools_json": compare_tools_json,
         }
     )
 
@@ -1606,12 +1463,8 @@ async def ai_tool_detail(request: Request, tool_slug: str):
         "tagline": "A practical AI tool reviewed across 10 business-focused criteria.",
         "company": "Not added yet",
         "founded": "Not added yet",
-        "accuracy_rate_mmlu": "0%",
-        "mmlu_score": 0,
-        "humaneval_score": 0,
-        "gsm8k_score": 0,
-        "hellaswag_score": 0,
-        "truthfulqa_score": 0,
+        "accuracy_rate_mmlu": "Not added yet",
+        "benchmarks": {},
         "headquarters": "Not added yet",
         "website": "",
         "founders": "Not added yet",
@@ -1660,11 +1513,9 @@ async def ai_tool_detail(request: Request, tool_slug: str):
             detail["tagline"] = detail_row.get("tagline") or detail["tagline"]
             detail["company"] = detail_row.get("company") or detail["company"]
             detail["founded"] = detail_row.get("founded") or detail["founded"]
-            detail["mmlu_score"] = detail_row.get("mmlu_score") if detail_row.get("mmlu_score") is not None else detail["mmlu_score"]
-            detail["humaneval_score"] = detail_row.get("humaneval_score") if detail_row.get("humaneval_score") is not None else detail["humaneval_score"]
-            detail["gsm8k_score"] = detail_row.get("gsm8k_score") if detail_row.get("gsm8k_score") is not None else detail["gsm8k_score"]
-            detail["hellaswag_score"] = detail_row.get("hellaswag_score") if detail_row.get("hellaswag_score") is not None else detail["hellaswag_score"]
-            detail["truthfulqa_score"] = detail_row.get("truthfulqa_score") if detail_row.get("truthfulqa_score") is not None else detail["truthfulqa_score"]
+            
+            detail["benchmarks"] = _normalize_benchmarks(detail_row.get("benchmarks"))
+            
             detail["headquarters"] = detail_row.get("headquarters") or detail["headquarters"]
             detail["website"] = detail_row.get("website") or detail["website"]
             detail["founders"] = detail_row.get("founders") or detail["founders"]
@@ -1707,31 +1558,47 @@ async def ai_tool_detail(request: Request, tool_slug: str):
             return "bm-below"
         return "bm-poor"
 
-    benchmarks = [
-        {"name": "MMLU", "desc": "Overall Intelligence", "score": to_float(detail.get("mmlu_score"))},
-        {"name": "HumanEval", "desc": "Coding Ability", "score": to_float(detail.get("humaneval_score"))},
-        {"name": "GSM8K", "desc": "Reasoning & Math", "score": to_float(detail.get("gsm8k_score"))},
-        {"name": "HellaSwag", "desc": "Common Sense", "score": to_float(detail.get("hellaswag_score"))},
-        {"name": "TruthfulQA", "desc": "Hallucination Control", "score": to_float(detail.get("truthfulqa_score"))},
-    ]
+    benchmarks = []
+    benchmarks_data = _normalize_benchmarks(detail.get("benchmarks"))
+    benchmark_descriptions = {
+        "MMLU": "Overall Intelligence",
+        "HumanEval": "Coding Ability",
+        "GSM8K": "Reasoning & Math",
+        "HellaSwag": "Common Sense",
+        "TruthfulQA": "Hallucination Control",
+    }
+
+    for name, score_val in benchmarks_data.items():
+        score = to_float(score_val)
+        benchmarks.append({
+            "name": name,
+            "desc": benchmark_descriptions.get(name, name),
+            "score": score,
+        })
+
     for item in benchmarks:
         item["class"] = benchmark_class(item["score"])
 
-    benchmark_avg = round(sum(item["score"] for item in benchmarks) / len(benchmarks), 1) if benchmarks else 0.0
-    benchmark_stars_count = max(1, min(5, round(benchmark_avg / 2)))
-    benchmark_stars = "★" * benchmark_stars_count + "☆" * (5 - benchmark_stars_count)
-
-    if benchmark_avg >= 8.5:
-        benchmark_verdict = "Excellent across all benchmarks"
-    elif benchmark_avg >= 7.0:
-        benchmark_verdict = "Strong benchmark performance"
-    elif benchmark_avg >= 5.5:
-        benchmark_verdict = "Average benchmark performance"
+    if benchmarks:
+        benchmark_avg = round(sum(item["score"] for item in benchmarks) / len(benchmarks), 1)
+        benchmark_stars_count = max(1, min(5, round(benchmark_avg / 2)))
+        benchmark_stars = "★" * benchmark_stars_count + "☆" * (5 - benchmark_stars_count)
+        if benchmark_avg >= 8.5:
+            benchmark_verdict = "Excellent across all benchmarks"
+        elif benchmark_avg >= 7.0:
+            benchmark_verdict = "Strong benchmark performance"
+        elif benchmark_avg >= 5.5:
+            benchmark_verdict = "Average benchmark performance"
+        else:
+            benchmark_verdict = "Below average benchmark performance"
     else:
-        benchmark_verdict = "Below average benchmark performance"
+        benchmark_avg = "N/A"
+        benchmark_stars = "☆☆☆☆☆"
+        benchmark_verdict = "Data not updated yet"
 
+    mmlu_score = benchmarks_data.get("MMLU")
     detail["benchmarks"] = benchmarks
-    detail["accuracy_rate_mmlu"] = f"{round(to_float(detail.get('mmlu_score')) * 10, 1)}%"
+    detail["accuracy_rate_mmlu"] = f"{round(to_float(mmlu_score) * 10, 1)}%" if mmlu_score is not None else "Not added yet"
     detail["benchmark_avg"] = benchmark_avg
     detail["benchmark_stars"] = benchmark_stars
     detail["benchmark_verdict"] = benchmark_verdict
@@ -2004,14 +1871,19 @@ async def full_blog(request: Request, id: int, title: str):
 async def auth_callback():
     return HTMLResponse("""
     <html><body><script>
-        const hash = window.location.hash;
-        if (hash.includes('access_token=')) {
-            const params = new URLSearchParams(hash.substring(1));
+        const rawParams = window.location.hash.startsWith('#')
+            ? window.location.hash.substring(1)
+            : window.location.search.substring(1);
+        const params = new URLSearchParams(rawParams);
+        const accessToken = params.get('access_token');
+
+        if (accessToken) {
             fetch('/set-auth-token', {
                 method: 'POST',
+                credentials: 'include',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
-                    accessToken: params.get('access_token'),
+                    accessToken,
                     refreshToken: params.get('refresh_token')
                 })
             }).then(() => window.location.href = '/');
@@ -2085,169 +1957,158 @@ async def contact(request: Request):
 
         name = form_data.get("name", "").strip()
         email = form_data.get("email", "").strip().lower()
-        business_type = form_data.get("business_type", "").strip()
+        company = form_data.get("company", "").strip()
+        service_needed = (form_data.get("service_needed") or form_data.get("business_type") or "").strip()
         message = form_data.get("message", "").strip()
 
-        # Validation
-        if not all([name, email, business_type, message]):
+        if not all([name, email, service_needed, message]):
             return JSONResponse(
-                {"success": False, "message": "All fields are required."},
-                status_code=400
+                {"success": False, "message": "Name, email, service needed, and message are required."},
+                status_code=400,
             )
 
         if ("@" not in email) or email.startswith("@") or email.endswith("@"):
             return JSONResponse(
                 {"success": False, "message": "Please enter a valid email address."},
-                status_code=400
+                status_code=400,
             )
 
-        # Rate limiting: Check if this email has submitted in the last 12 hours (twice per day)
         from datetime import timedelta
-        cutoff_time = (datetime.now() - timedelta(hours=12)).isoformat()
-        
-        recent_submission = (
-            supabase.table("leads")
-            .select("*")
-            .eq("email", email)
-            .gte("created_at", cutoff_time)
-            .execute()
-        )
+        cutoff_time = (datetime.utcnow() - timedelta(hours=12)).isoformat()
 
-        if recent_submission.data:
-            return JSONResponse(
-                {"success": False, "message": "You've already submitted a message recently. Please wait 12 hours."},
-                status_code=429
+        recent_submission = None
+        try:
+            recent_submission = (
+                supabase.table("service_inquiries")
+                .select("id")
+                .eq("email", email)
+                .gte("created_at", cutoff_time)
+                .limit(1)
+                .execute()
+            )
+        except Exception:
+            recent_submission = (
+                supabase.table("leads")
+                .select("id")
+                .eq("email", email)
+                .gte("created_at", cutoff_time)
+                .limit(1)
+                .execute()
             )
 
-        # Get client IP for logging
-        client_ip = request.client.host if request.client else "unknown"
+        if recent_submission and recent_submission.data:
+            return JSONResponse(
+                {"success": False, "message": "You've already submitted a request recently. Please wait 12 hours."},
+                status_code=429,
+            )
 
-        # Save to database
-        contact_data = {
+        client_ip = request.client.host if request.client else "unknown"
+        inquiry_saved = False
+
+        inquiry_payload = {
             "name": name,
             "email": email,
-            "business_type": business_type,
+            "company": company,
+            "service_needed": service_needed,
             "message": message,
-            "ip_address": client_ip
+            "ip_address": client_ip,
+            "source": "website",
         }
 
-        result = supabase.table("leads").insert(contact_data).execute()
+        try:
+            supabase.table("service_inquiries").insert(inquiry_payload).execute()
+            inquiry_saved = True
+            print(f"[OK] Service inquiry saved: {name} ({email})")
+        except Exception as inquiry_error:
+            print(f"[WARN] Service inquiry table insert failed: {inquiry_error}")
 
-        if result.data:
-            print(f"✅ Contact form saved: {name} ({email})")
-            
-            # Send email notification to admin
-            try:
-                if RESEND_API_KEY and ADMIN_EMAIL:
-                    resend.api_key = RESEND_API_KEY
-                    
-                    email_params = {
-                        "from": SENDER_EMAIL,
-                        "to": [ADMIN_EMAIL],
-                        "subject": f"🔔 New Contact Form Submission from {name}",
-                        "html": f"""
-                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                            <h2 style="color: #2563eb;">New Contact Form Submission</h2>
-                            <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                                <p><strong>Name:</strong> {name}</p>
-                                <p><strong>Email:</strong> <a href="mailto:{email}">{email}</a></p>
-                                <p><strong>Business Type:</strong> {business_type}</p>
-                                <p><strong>IP Address:</strong> {client_ip}</p>
-                            </div>
-                            <div style="background-color: #ffffff; padding: 20px; border-left: 4px solid #2563eb;">
-                                <h3 style="margin-top: 0;">Message:</h3>
-                                <p style="white-space: pre-wrap;">{message}</p>
-                            </div>
-                            <p style="color: #6b7280; font-size: 12px; margin-top: 30px;">Sent from BudasAI Contact Form</p>
-                        </div>
-                        """
-                    }
-                    
-                    resend.Emails.send(email_params)
-                    print(f"📧 Admin email notification sent to {ADMIN_EMAIL}")
-                    
-                    # Send confirmation email to client
-                    client_email_params = {
-                        "from": SENDER_EMAIL,
-                        "to": [email],
-                        "subject": "✅ We received your message - BudasAI",
-                        "html": f"""
-                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                            <div style="text-align: center; margin-bottom: 30px;">
-                                <h1 style="color: #2563eb; margin: 0;">BudasAI</h1>
-                                <p style="color: #6b7280; margin-top: 5px;">AI Tools Platform</p>
-                            </div>
-                            
-                            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 12px; color: white; text-align: center;">
-                                <h2 style="margin: 0; font-size: 28px;">✅ Message Received!</h2>
-                                <p style="margin: 10px 0 0 0; opacity: 0.9;">Thank you for reaching out to us</p>
-                            </div>
-                            
-                            <div style="background-color: #f9fafb; padding: 25px; border-radius: 8px; margin: 25px 0;">
-                                <p style="margin: 0 0 15px 0; color: #374151;">Hi <strong>{name}</strong>,</p>
-                                <p style="margin: 0 0 15px 0; color: #374151; line-height: 1.6;">
-                                    We've received your message and our team will review it shortly. 
-                                    We typically respond within 24-48 hours during business days.
-                                </p>
-                            </div>
-                            
-                            <div style="background-color: #ffffff; padding: 20px; border-left: 4px solid #2563eb; border-radius: 4px;">
-                                <h3 style="margin: 0 0 15px 0; color: #1f2937; font-size: 16px;">Your Message Details:</h3>
-                                <p style="margin: 5px 0; color: #6b7280;"><strong>Business Type:</strong> {business_type}</p>
-                                <p style="margin: 15px 0 5px 0; color: #6b7280;"><strong>Your Message:</strong></p>
-                                <p style="margin: 5px 0; color: #374151; padding: 15px; background-color: #f9fafb; border-radius: 6px; white-space: pre-wrap;">{message}</p>
-                            </div>
-                            
-                            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
-                                <p style="color: #6b7280; margin: 0 0 10px 0; font-size: 14px;">Follow us on social media:</p>
-                                <div style="margin: 15px 0;">
-                                    <a href="https://twitter.com/budasai" style="color: #2563eb; text-decoration: none; margin: 0 10px;">Twitter</a>
-                                    <a href="https://linkedin.com/company/budasai" style="color: #2563eb; text-decoration: none; margin: 0 10px;">LinkedIn</a>
-                                    <a href="https://github.com/budasai" style="color: #2563eb; text-decoration: none; margin: 0 10px;">GitHub</a>
-                                </div>
-                                <p style="color: #9ca3af; font-size: 12px; margin-top: 20px;">
-                                    © 2026 BudasAI. All rights reserved.<br>
-                                    This is an automated confirmation email.
-                                </p>
-                            </div>
-                        </div>
-                        """
-                    }
-                    
-                    resend.Emails.send(client_email_params)
-                    print(f"📧 Confirmation email sent to client: {email}")
-                    
-                else:
-                    print("⚠️  Email notification skipped: RESEND_API_KEY or ADMIN_EMAIL not configured")
-            except Exception as email_error:
-                # Don't fail the request if email fails
-                print(f"❌ Email notification failed: {email_error}")
-                import traceback
-                traceback.print_exc()
-            
-            return JSONResponse({"success": True, "message": "Message sent successfully!"})
-        else:
-            print(f"❌ Contact form save failed: {result}")
+        try:
+            legacy_lead_payload = {
+                "name": name,
+                "email": email,
+                "business_type": company or service_needed,
+                "message": f"Service needed: {service_needed}\nCompany: {company or 'N/A'}\n\n{message}",
+                "ip_address": client_ip,
+            }
+            supabase.table("leads").insert(legacy_lead_payload).execute()
+            inquiry_saved = True
+        except Exception as lead_error:
+            print(f"[WARN] Legacy lead insert failed: {lead_error}")
+
+        if not inquiry_saved:
             return JSONResponse(
-                {"success": False, "message": "Failed to save your message. Please try again."},
-                status_code=500
+                {"success": False, "message": "Failed to save your request. Please try again."},
+                status_code=500,
             )
+
+        try:
+            if RESEND_API_KEY and ADMIN_EMAIL and resend is not None:
+                resend.api_key = RESEND_API_KEY
+
+                email_params = {
+                    "from": SENDER_EMAIL,
+                    "to": [ADMIN_EMAIL],
+                    "subject": f"New BudasAI service inquiry from {name}",
+                    "html": f"""
+                    <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto;">
+                        <h2 style="color: #2563eb;">New Service Inquiry</h2>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:18px; border-radius:10px; margin:18px 0;">
+                            <p><strong>Name:</strong> {name}</p>
+                            <p><strong>Email:</strong> <a href="mailto:{email}">{email}</a></p>
+                            <p><strong>Company:</strong> {company or 'Not provided'}</p>
+                            <p><strong>Service Needed:</strong> {service_needed}</p>
+                            <p><strong>IP Address:</strong> {client_ip}</p>
+                        </div>
+                        <div style="background:#ffffff; padding:18px; border-left:4px solid #2563eb;">
+                            <h3 style="margin-top:0;">Project Notes</h3>
+                            <p style="white-space: pre-wrap;">{message}</p>
+                        </div>
+                    </div>
+                    """,
+                }
+                resend.Emails.send(email_params)
+
+                client_email_params = {
+                    "from": SENDER_EMAIL,
+                    "to": [email],
+                    "subject": "We received your BudasAI request",
+                    "html": f"""
+                    <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 20px;">
+                        <h1 style="color: #2563eb; margin-bottom: 8px;">BudasAI</h1>
+                        <p style="color: #64748b; margin-top: 0;">Human Operations & Data Support Agency</p>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:20px; margin:20px 0;">
+                            <p style="margin-top:0;">Hi <strong>{name}</strong>,</p>
+                            <p>Thanks for reaching out. We've received your request and will review it shortly.</p>
+                            <p><strong>Service:</strong> {service_needed}</p>
+                            <p><strong>Company:</strong> {company or 'Not provided'}</p>
+                        </div>
+                        <p style="color:#64748b;">We usually reply within 1 business day.</p>
+                    </div>
+                    """,
+                }
+                resend.Emails.send(client_email_params)
+            else:
+                print("[WARN] Email notification skipped: RESEND or admin email not configured")
+        except Exception as email_error:
+            print(f"[ERROR] Email notification failed: {email_error}")
+
+        return JSONResponse({"success": True, "message": "Thanks - your support request has been received."})
 
     except Exception as e:
         if "row-level security policy" in str(e).lower():
             return JSONResponse(
                 {
                     "success": False,
-                    "message": "Contact form is temporarily unavailable. Please try again in a few minutes."
+                    "message": "Inquiry form is temporarily unavailable. Please try again in a few minutes.",
                 },
-                status_code=503
+                status_code=503,
             )
-        print(f"❌ Contact form error: {e}")
+        print(f"[ERROR] Contact form error: {e}")
         import traceback
         traceback.print_exc()
         return JSONResponse(
             {"success": False, "message": "An unexpected error occurred. Please try again later."},
-            status_code=500
+            status_code=500,
         )
 
 

@@ -33,6 +33,79 @@
   .ai-tools-click-hint::before {
     content: "👆";
   }
+
+  /* ══ COMPARE TAB ══ */
+  .compare-controls { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px 24px; margin-bottom:24px; display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .compare-controls-label { font-size:11px; font-weight:800; color:#94a3b8; letter-spacing:.5px; white-space:nowrap; padding-top:10px; }
+  .compare-tool-pills { display:flex; gap:8px; flex-wrap:wrap; flex:1; }
+  .cmp-pill { display:inline-flex; align-items:center; gap:7px; padding:8px 16px; border-radius:30px; cursor:pointer; font-size:13px; font-weight:700; user-select:none; background:#f8fafc; border:1.5px solid #e2e8f0; color:#64748b; transition:all .2s; }
+  .cmp-pill:hover { border-color:#bfdbfe; color:#3C83F6; background:#eff6ff; }
+  .cmp-pill.sel { background:#3C83F6; border-color:#3C83F6; color:#fff; box-shadow:0 2px 8px rgba(60,131,246,.3); }
+  .cmp-pill-icon { font-size:16px; }
+  .cmp-pill-icon-img { width:18px; height:18px; border-radius:50%; object-fit:cover; border:1px solid #cbd5e1; }
+  .cmp-pill-max-hint { font-size:11px; color:#94a3b8; align-self:center; margin-left:4px; white-space:nowrap; }
+  .compare-section-row { width:100%; border-top:1px solid #e2e8f0; padding-top:14px; display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; -ms-overflow-style:none; align-items:center; }
+  .compare-section-row::-webkit-scrollbar { width:0; height:0; display:none; background:transparent; }
+  .cmp-section-label { font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#94a3b8; margin-right:4px; white-space:nowrap; }
+  .cmp-section-btn { font-size:12px; font-weight:700; padding:6px 14px; border-radius:20px; border:1.5px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; transition:all .2s; white-space:nowrap; }
+  .cmp-section-btn:hover { color:#0f172a; border-color:#cbd5e1; }
+  .cmp-section-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .compare-grid { display:grid; gap:14px; grid-template-columns:repeat(var(--cols,3),1fr); }
+  .compare-col { background:#fff; border:1.5px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  .compare-col-head { padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:12px; background:linear-gradient(135deg,#0f172a,#1a2c4a); }
+  .cch-icon { font-size:22px; width:42px; height:42px; border-radius:10px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+  .cch-icon-img { width:26px; height:26px; object-fit:contain; }
+  .cch-info { flex:1; min-width:0; }
+  .cch-name { font-size:15px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cch-tagline { font-size:10px; color:rgba(255,255,255,.35); margin-top:2px; line-height:1.4; }
+  .cch-score { text-align:center; flex-shrink:0; }
+  .cch-score-num { font-size:20px; font-weight:700; color:#fff; line-height:1; font-family:monospace; }
+  .cch-score-label { font-size:9px; color:rgba(255,255,255,.3); font-weight:600; letter-spacing:.5px; margin-top:2px; }
+  .cmp-section { display:none; }
+  .cmp-section.active { display:block; }
+  .score-rows { padding:14px 18px; }
+  .score-row { margin-bottom:12px; }
+  .score-row:last-child { margin-bottom:0; }
+  .score-row-label { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .score-row-name { font-size:11.5px; font-weight:700; color:#0f172a; }
+  .score-row-val { font-size:11.5px; font-weight:700; font-family:monospace; }
+  .score-bar-track { height:6px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; overflow:hidden; }
+  .score-bar-fill { height:100%; border-radius:10px; transition:width .6s ease; }
+  .bench-rows { padding:14px 18px; }
+  .bench-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #e2e8f0; }
+  .bench-row:last-child { border-bottom:none; }
+  .bench-name { font-size:11.5px; font-weight:700; color:#0f172a; min-width:80px; }
+  .bench-bar { flex:1; height:6px; background:#f8fafc; border-radius:10px; overflow:hidden; border:1px solid #e2e8f0; }
+  .bench-bar-fill { height:100%; border-radius:10px; }
+  .bench-val { font-size:12px; font-weight:700; min-width:32px; text-align:right; font-family:monospace; }
+  .bench-na { font-size:11px; color:#94a3b8; font-style:italic; }
+  .detail-rows { padding:14px 18px; }
+  .detail-row { padding:8px 0; border-bottom:1px solid #e2e8f0; }
+  .detail-row:last-child { border-bottom:none; }
+  .detail-row-label { font-size:9px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:#94a3b8; margin-bottom:3px; }
+  .detail-row-val { font-size:12.5px; font-weight:600; color:#0f172a; line-height:1.5; }
+  .detail-row-val a { color:#3C83F6; text-decoration:none; }
+  .pros-cons { padding:14px 18px; }
+  .pc-group-label { font-size:9px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px; }
+  .pc-list { list-style:none; margin-bottom:14px; }
+  .pc-list:last-child { margin-bottom:0; }
+  .pc-list li { font-size:12px; color:#64748b; line-height:1.6; padding:3px 0; display:flex; align-items:flex-start; gap:6px; }
+  .pc-list li .pc-icon { flex-shrink:0; margin-top:2px; font-size:11px; font-weight:900; }
+  .pc-list.pros li .pc-icon { color:#10b981; }
+  .pc-list.cons li .pc-icon { color:#ef4444; }
+  .pricing-rows { padding:14px 18px; }
+  .pricing-tier { padding:10px 0; border-bottom:1px solid #e2e8f0; }
+  .pricing-tier:last-child { border-bottom:none; }
+  .pricing-tier-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .pricing-tier-name { font-size:12px; font-weight:700; color:#0f172a; }
+  .pricing-tier-price { font-size:12px; font-weight:700; color:#3C83F6; font-family:monospace; }
+  .pricing-tier-desc { font-size:11px; color:#64748b; line-height:1.5; }
+  .use-case-list { padding:14px 18px; }
+  .use-case-item { padding:12px 0; border-bottom:1px solid #e2e8f0; }
+  .use-case-item:last-child { border-bottom:none; }
+  .use-case-icon { font-size:18px; margin-bottom:6px; }
+  .use-case-title { font-size:12px; font-weight:700; color:#0f172a; margin-bottom:2px; }
+  .use-case-desc { font-size:11px; color:#64748b; line-height:1.5; }
 </style>
 <div class="ai-tools-page">
   <header class="ai-tools-hero">
@@ -70,12 +143,49 @@
       <p style="margin: -6px 0 8px; font-size: 12px; color: #64748b; line-height: 1.6;">
         Scores are based on our own hands-on research and public user experiences for a neutral review. None of the apps or tools listed here are sponsored - any sponsored listing will be clearly marked. Our recommendations are solely based on personal testing and publicly available feedback. Our research includes testing each tool on the parameters shown in the AI Tools Rating table.
       </p>
-      <p class="ai-tools-click-hint">Click any row to view full tool details, comparisons, and use cases</p>
+      <p class="ai-tools-click-hint">Click any row to view full tool details and use cases</p>
       <div class="ai-tools-table-wrap">
         <div class="ai-tools-table-scroll">
           <table id="comparisonTable"></table>
         </div>
       </div>
+    </section>
+
+    <!-- AI Rating Comparison Table -->
+    <section style="margin-top: 48px;">
+      <div class="ai-tools-section-head">
+        <h2>AI Rating Comparison Table</h2>
+        <p style="margin: 8px 0 0; font-size: 14px; color: #64748b; line-height: 1.6;">
+          Compare selected AI tools side-by-side across scores, benchmarks, details, pros/cons, pricing, and use cases.
+        </p>
+      </div>
+
+      <div class="compare-controls">
+        <span class="compare-controls-label">Tools:</span>
+        <div class="compare-tool-pills">
+          {% for tool in compare_tools %}
+          <div class="cmp-pill{% if tool.slug in compare_default_slugs %} sel{% endif %}" data-tool="{{ tool.slug }}" onclick="cmpToggleTool('{{ tool.slug }}',this)">
+            {% if tool.image_url %}
+            <img class="cmp-pill-icon-img" src="{{ tool.image_url }}" alt="{{ tool.name }}">
+            {% else %}
+            <span class="cmp-pill-icon">{{ tool.icon }}</span>
+            {% endif %}
+            {{ tool.name }}
+          </div>
+          {% endfor %}
+          <span class="cmp-pill-max-hint">Select up to 4</span>
+        </div>
+        <div class="compare-section-row">
+          <span class="cmp-section-label">View:</span>
+          <button class="cmp-section-btn active" onclick="cmpSection('scores',this)">📊 Scores</button>
+          <button class="cmp-section-btn" onclick="cmpSection('benchmarks',this)">🧪 Benchmarks</button>
+          <button class="cmp-section-btn" onclick="cmpSection('details',this)">🏢 Details</button>
+          <button class="cmp-section-btn" onclick="cmpSection('proscons',this)">⚖️ Pros / Cons</button>
+          <button class="cmp-section-btn" onclick="cmpSection('pricing',this)">💰 Pricing</button>
+          <button class="cmp-section-btn" onclick="cmpSection('usecases',this)">🎯 Use Cases</button>
+        </div>
+      </div>
+      <div class="compare-grid" id="cmp-grid" style="--cols:3;"></div>
     </section>
 
     <div class="ai-tools-divider">
@@ -92,7 +202,7 @@
         <article class="ai-tools-criteria-card ai-tools-stagger-1">
           <div class="ai-tools-criteria-top"><div class="ai-tools-criteria-icon">1</div><div><div class="ai-tools-criteria-id">Criteria 01</div><h3 class="ai-tools-criteria-name">Output Quality</h3></div></div>
           <p class="ai-tools-criteria-desc">Does it produce results good enough to use without heavy rewriting?</p>
-          <div class="ai-tools-how-test">Generate a 60-second YouTube intro and evaluate if it is publish-ready.</div>
+          <div class="ai-tools-how-test">Test on real-world tasks and evaluate if output is production-ready.</div>
         </article>
         <article class="ai-tools-criteria-card ai-tools-stagger-2">
           <div class="ai-tools-criteria-top"><div class="ai-tools-criteria-icon">2</div><div><div class="ai-tools-criteria-id">Criteria 02</div><h3 class="ai-tools-criteria-name">Ease of Use</h3></div></div>
@@ -144,6 +254,8 @@
   </main>
 
   <script id="tools-data" type="application/json">{{ ai_tools | tojson }}</script>
+  <script id="compare-default-slugs-json" type="application/json">{{ compare_default_slugs | tojson }}</script>
+  <script id="compare-tools-json" type="application/json">{{ compare_tools_json | tojson }}</script>
 
   <script>
     const AI_TOOLS = JSON.parse(document.getElementById('tools-data').textContent || '[]');
@@ -283,8 +395,114 @@
     document.getElementById('sortBy').addEventListener('change', buildTable);
     document.getElementById('sortOrder').addEventListener('change', buildTable);
 
+    // ── Comparison Table Functions ──
+    let cmpSelectedTools = JSON.parse(document.getElementById('compare-default-slugs-json')?.textContent || '[]');
+    let cmpActiveSection = 'scores';
+    const TOOLS_DATA = JSON.parse(document.getElementById('compare-tools-json')?.textContent || '{}');
+
+    function cmpToggleTool(tool, el) {
+      const idx = cmpSelectedTools.indexOf(tool);
+      if (idx > -1) {
+        if (cmpSelectedTools.length <= 1) return;
+        cmpSelectedTools.splice(idx, 1);
+        el.classList.remove('sel');
+      } else {
+        if (cmpSelectedTools.length >= 4) return;
+        cmpSelectedTools.push(tool);
+        el.classList.add('sel');
+      }
+      cmpRender();
+    }
+
+    function cmpSection(sec, btn) {
+      cmpActiveSection = sec;
+      document.querySelectorAll('.cmp-section-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#cmp-grid .cmp-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('#cmp-grid .cmp-section.' + sec).forEach(s => s.classList.add('active'));
+    }
+
+    function scoreColor(v) {
+      return v >= 9 ? '#10b981' : v >= 8 ? '#3C83F6' : v >= 7 ? '#f59e0b' : '#ef4444';
+    }
+
+    function displayValue(v) {
+      if (v === null || v === undefined || v === '') return 'Data not updated yet';
+      return String(v);
+    }
+
+    function renderToolVisual(t, type = 'pill') {
+      if (t && t.image_url) {
+        const cls = type === 'head' ? 'cch-icon-img' : 'cmp-pill-icon-img';
+        return `<img src="${t.image_url}" alt="${displayValue(t.name || 'AI Tool')}" class="${cls}">`;
+      }
+      const fallback = displayValue((t && t.icon) || '🤖');
+      return type === 'head' ? fallback : `<span class="cmp-pill-icon">${fallback}</span>`;
+    }
+
+    function cmpRender() {
+      const grid = document.getElementById('cmp-grid');
+      if (!cmpSelectedTools.length) {
+        const allKeys = Object.keys(TOOLS_DATA || {});
+        if (allKeys.length) cmpSelectedTools = [allKeys[0]];
+      }
+      grid.style.setProperty('--cols', cmpSelectedTools.length);
+      grid.innerHTML = cmpSelectedTools.map(key => {
+        const t = TOOLS_DATA[key];
+        if (!t) return `<div class="no-tool-col"><div class="no-tool-icon">❓</div><div class="no-tool-text">Unknown tool</div></div>`;
+        const scoreRows = Object.entries(t.scores || {}).map(([n,v]) => {
+          const num = Number(v);
+          const hasNum = Number.isFinite(num) && num > 0;
+          return `<div class="score-row"><div class="score-row-label"><span class="score-row-name">${n}</span><span class="score-row-val" style="color:${hasNum ? scoreColor(num) : '#94a3b8'}">${hasNum ? num.toFixed(1) : 'Data not updated yet'}</span></div><div class="score-bar-track"><div class="score-bar-fill" style="width:${hasNum ? num * 10 : 0}%;background:${hasNum ? scoreColor(num) : '#cbd5e1'}"></div></div></div>`;
+        }).join('');
+        const benchEntries = Object.entries(t.benchmarks || {});
+        const benchRows = benchEntries.length ? benchEntries.map(([n,v]) => {
+          const num = Number(v);
+          const hasNum = Number.isFinite(num) && num > 0;
+          return !hasNum
+            ? `<div class="bench-row"><span class="bench-name">${n}</span><div class="bench-bar"></div><span class="bench-na">N/A</span></div>`
+            : `<div class="bench-row"><span class="bench-name">${n}</span><div class="bench-bar"><div class="bench-bar-fill" style="width:${num*10}%;background:${scoreColor(num)}"></div></div><span class="bench-val" style="color:${scoreColor(num)}">${num.toFixed(1)}</span></div>`;
+        }).join('') : `<div class="bench-row"><span class="bench-na">Data not updated yet</span></div>`;
+        const detailRows = Object.entries(t.details || {}).map(([k,v]) =>
+          `<div class="detail-row"><div class="detail-row-label">${k}</div><div class="detail-row-val">${k==='Website' && v && v !== 'Data not updated yet' ? `<a href="${String(v).startsWith('http') ? v : 'https://' + v}" target="_blank">${v} ↗</a>` : displayValue(v)}</div></div>`
+        ).join('');
+        const prosHtml = (t.pros || ['Data not updated yet']).map(p => `<li><span class="pc-icon">✓</span>${displayValue(p)}</li>`).join('');
+        const consHtml = (t.cons || ['Data not updated yet']).map(c => `<li><span class="pc-icon">✗</span>${displayValue(c)}</li>`).join('');
+        const pricingRows = (t.pricing || [{name:'Plan',price:'Data not updated yet',desc:'Data not updated yet'}]).map(p =>
+          `<div class="pricing-tier"><div class="pricing-tier-head"><span class="pricing-tier-name">${displayValue(p.name)}</span><span class="pricing-tier-price">${displayValue(p.price)}</span></div><div class="pricing-tier-desc">${displayValue(p.desc)}</div></div>`
+        ).join('');
+        const ucItems = (t.usecases || [{icon:'📌',title:'Use Case',desc:'Data not updated yet'}]).map(u =>
+          `<div class="use-case-item"><div class="use-case-icon">${displayValue(u.icon || '📌')}</div><div><div class="use-case-title">${displayValue(u.title)}</div><div class="use-case-desc">${displayValue(u.desc)}</div></div></div>`
+        ).join('');
+        const overallNum = Number(t.overall);
+        const hasOverall = Number.isFinite(overallNum) && overallNum > 0;
+        return `
+          <div class="compare-col">
+            <div class="compare-col-head">
+              <div class="cch-icon">${renderToolVisual(t, 'head')}</div>
+              <div class="cch-info"><div class="cch-name">${t.name}</div><div class="cch-tagline">${t.tagline}</div></div>
+              <div class="cch-score"><div class="cch-score-num" style="color:${hasOverall ? scoreColor(overallNum) : '#94a3b8'}">${hasOverall ? overallNum.toFixed(1) : 'N/A'}</div><div class="cch-score-label">Overall</div></div>
+            </div>
+            <div class="cmp-section scores active"><div class="score-rows">${scoreRows}</div></div>
+            <div class="cmp-section benchmarks"><div class="bench-rows">${benchRows}</div></div>
+            <div class="cmp-section details"><div class="detail-rows">${detailRows}</div></div>
+            <div class="cmp-section proscons"><div class="pros-cons">
+              <div class="pc-group-label" style="color:#10b981">Pros</div>
+              <ul class="pc-list pros">${prosHtml}</ul>
+              <div class="pc-group-label" style="color:#ef4444">Cons</div>
+              <ul class="pc-list cons">${consHtml}</ul>
+            </div></div>
+            <div class="cmp-section pricing"><div class="pricing-rows">${pricingRows}</div></div>
+            <div class="cmp-section usecases"><div class="use-case-list">${ucItems}</div></div>
+          </div>`;
+      }).join('');
+      document.querySelectorAll('#cmp-grid .cmp-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('#cmp-grid .cmp-section.' + cmpActiveSection).forEach(s => s.classList.add('active'));
+    }
+
     buildStats();
     buildTable();
+    cmpRender(); // Initialize comparison table
   </script>
 </div>
 {% endblock %}

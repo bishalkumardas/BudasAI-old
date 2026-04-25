@@ -1,595 +1,1240 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
-{% block title %}BUDASAI — AI Systems & Implementation Platform{% endblock %}
+{% block title %}BUDASAI â€” We Build & Manage Your Business Backbone{% endblock %}
 
 {% block content %}
+<style>
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   DESIGN TOKENS
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+:root {
+    --ink:     #080d1a;
+    --ink2:    #0d1425;
+    --blue:    #3C83F6;
+    --blue-d:  #2563eb;
+    --green:   #10b981;
+    --amber:   #f59e0b;
+    --violet:  #8b5cf6;
+    --cyan:    #06b6d4;
+    --red:     #ef4444;
+    --text:    #0f172a;
+    --muted:   #64748b;
+    --border:  #e2e8f0;
+    --bg:      #f8fafc;
+    --white:   #ffffff;
+    --sh:      0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    --sh-lg:   0 4px 6px rgba(0,0,0,.04), 0 24px 64px rgba(0,0,0,.11);
+    --r:       20px;
+}
 
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- HERO SECTION                                               -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="hero-section">
-    <div class="container text-center">
+html { scroll-behavior: smooth; }
 
-        <div class="intro-tab reveal reveal-delay-1">
-            <i class="bi bi-cpu me-2"></i>AI Systems & Implementation Platform
-        </div>
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 3px; }
 
-        <div class="heading-w reveal reveal-delay-2">Build Smarter.</div>
-        <div class="heading-b reveal reveal-delay-3">Automate Faster.</div>
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   SCROLL REVEAL  (5 directions + delays)
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.sr        { opacity:0; transform:translateY(32px);   transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+.sr-left   { opacity:0; transform:translateX(-36px);  transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+.sr-right  { opacity:0; transform:translateX(36px);   transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+.sr-zoom   { opacity:0; transform:scale(.9);          transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+.sr-flip   { opacity:0; transform:rotateX(-20deg) translateY(20px); transition: opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); transform-origin: top center; }
+.visible   { opacity:1!important; transform:none!important; }
+.sr-d1  { transition-delay:.08s; }
+.sr-d2  { transition-delay:.16s; }
+.sr-d3  { transition-delay:.24s; }
+.sr-d4  { transition-delay:.32s; }
+.sr-d5  { transition-delay:.40s; }
+.sr-d6  { transition-delay:.48s; }
 
-        <div class="sub-heading reveal reveal-delay-4">
-            BUDASAI helps businesses implement AI across marketing, sales, HR, and operations —
-            clear roadmaps, proven workflows, and the right tools. No confusion. No wasted time.
-        </div>
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   SHARED
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.s-pad    { padding: 108px 0; }
+.s-pad-sm { padding: 72px 0; }
+.s-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 2.5px;
+    text-transform: uppercase; color: var(--blue); margin-bottom: 12px;
+}
+.s-label::before {
+    content: ''; width: 18px; height: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    border-radius: 1px; display: block;
+}
+.s-title {
+    font-size: clamp(1.8rem, 3.5vw, 2.7rem);
+    font-weight: 900; color: var(--text);
+    letter-spacing: -1.2px; line-height: 1.12; margin-bottom: 18px;
+}
+.s-title span { color: var(--blue); }
+.s-sub { font-size: 16px; color: var(--muted); line-height: 1.8; max-width: 560px; }
 
-        <a href="/products#plans" style="text-decoration:none;">
-            <div class="button-fill reveal reveal-delay-5">
-                Get Your Free AI Guide <i class="bi bi-box-arrow-in-down ms-2"></i>
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HERO
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.hero {
+    min-height: 100vh; background: var(--ink);
+    display: flex; align-items: center;
+    position: relative; overflow: hidden;
+    padding: 130px 0 110px;
+}
+
+/* Grid */
+.hero-grid {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+        linear-gradient(rgba(60,131,246,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60,131,246,.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: grid-pan 30s linear infinite;
+}
+@keyframes grid-pan { 0%{background-position:0 0} 100%{background-position:60px 60px} }
+
+/* Glows */
+.hero-glow {
+    position: absolute; border-radius: 50%; filter: blur(100px);
+    pointer-events: none; z-index: 0;
+}
+.hg1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(60,131,246,.28) 0%, transparent 70%);
+    top: -150px; left: -100px;
+    animation: gfloat 9s ease-in-out infinite alternate;
+}
+.hg2 {
+    width: 480px; height: 480px;
+    background: radial-gradient(circle, rgba(16,185,129,.18) 0%, transparent 70%);
+    bottom: -80px; right: -60px;
+    animation: gfloat 13s ease-in-out infinite alternate-reverse;
+}
+.hg3 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(139,92,246,.15) 0%, transparent 70%);
+    top: 40%; left: 55%;
+    animation: gfloat 7s ease-in-out infinite alternate;
+}
+@keyframes gfloat { 0%{transform:translate(0,0)} 100%{transform:translate(28px,22px)} }
+
+/* Floating particles */
+.hero-particles { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.hp {
+    position: absolute; border-radius: 50%;
+    background: rgba(60,131,246,.6);
+    animation: pfloat linear infinite;
+}
+@keyframes pfloat {
+    0%   { transform: translateY(0) scale(1); opacity: .7; }
+    50%  { opacity: .3; }
+    100% { transform: translateY(-120vh) scale(.4); opacity: 0; }
+}
+
+/* Spotlight on cursor */
+.hero-spotlight {
+    position: absolute; width: 600px; height: 600px;
+    border-radius: 50%; pointer-events: none; z-index: 1;
+    background: radial-gradient(circle at center, rgba(60,131,246,.08) 0%, transparent 65%);
+    transform: translate(-50%,-50%);
+    transition: left .12s ease, top .12s ease;
+}
+
+.hero-inner { position: relative; z-index: 2; }
+
+/* Badge */
+.hero-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(60,131,246,.12);
+    border: 1px solid rgba(60,131,246,.28);
+    color: #93c5fd; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 7px 20px; border-radius: 99px; margin-bottom: 30px;
+    backdrop-filter: blur(8px);
+    animation: badge-shimmer 3s ease-in-out infinite;
+}
+@keyframes badge-shimmer {
+    0%,100% { box-shadow: 0 0 0 0 rgba(60,131,246,0); }
+    50%      { box-shadow: 0 0 20px 4px rgba(60,131,246,.18); }
+}
+.hero-badge-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--blue); box-shadow: 0 0 10px var(--blue);
+    animation: bdot 1.8s ease-in-out infinite;
+}
+@keyframes bdot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.55)} }
+
+/* H1 word-by-word reveal */
+.hero h1 {
+    font-size: clamp(2.5rem, 5.5vw, 4.2rem);
+    font-weight: 900; color: #fff;
+    letter-spacing: -2.5px; line-height: 1.03; margin-bottom: 26px;
+}
+.word { display: inline-block; opacity: 0; transform: translateY(24px); transition: opacity .55s ease, transform .55s ease; }
+.word.show { opacity: 1; transform: none; }
+.h1-accent { color: var(--blue); }
+.h1-line {
+    display: block; position: relative; width: fit-content;
+}
+.h1-line::after {
+    content: ''; position: absolute;
+    bottom: -5px; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--green), var(--blue));
+    background-size: 200% 100%;
+    border-radius: 2px;
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 1.1s cubic-bezier(.22,1,.36,1) .9s;
+    animation: shimmer-line 3s linear 2s infinite;
+}
+.h1-line.lv::after { transform: scaleX(1); }
+@keyframes shimmer-line { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+.hero-sub {
+    font-size: 17px; color: rgba(255,255,255,.55);
+    line-height: 1.85; max-width: 520px; margin-bottom: 44px;
+}
+
+/* Buttons */
+.btn-cta-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, var(--blue), var(--blue-d));
+    color: #fff; font-size: 15px; font-weight: 700;
+    padding: 16px 32px; border-radius: 14px;
+    text-decoration: none; position: relative; overflow: hidden;
+    box-shadow: 0 8px 24px rgba(60,131,246,.45);
+    transition: transform .22s, box-shadow .22s;
+}
+.btn-cta-primary::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%);
+    transform: translateX(-100%);
+    transition: transform .5s ease;
+}
+.btn-cta-primary:hover::before { transform: translateX(100%); }
+.btn-cta-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 40px rgba(60,131,246,.55); color: #fff;
+}
+
+.btn-cta-ghost {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14);
+    color: rgba(255,255,255,.8); font-size: 15px; font-weight: 600;
+    padding: 15px 28px; border-radius: 14px;
+    text-decoration: none; transition: all .22s;
+    backdrop-filter: blur(6px);
+}
+.btn-cta-ghost:hover {
+    background: rgba(255,255,255,.12);
+    border-color: rgba(255,255,255,.28);
+    color: #fff; transform: translateY(-3px);
+}
+
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+
+/* Metrics */
+.hero-metrics {
+    display: flex; gap: 0; margin-top: 60px;
+    border-top: 1px solid rgba(255,255,255,.07);
+    padding-top: 40px; flex-wrap: wrap;
+}
+.hero-metric {
+    padding: 0 40px 0 0; position: relative;
+}
+.hero-metric:not(:last-child)::after {
+    content: ''; position: absolute; right: 20px; top: 8px; bottom: 8px;
+    width: 1px; background: rgba(255,255,255,.08);
+}
+.hero-metric-num {
+    font-size: 2.1rem; font-weight: 900; color: #fff;
+    letter-spacing: -2px; line-height: 1;
+    background: linear-gradient(135deg, #fff 60%, rgba(60,131,246,.8));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hero-metric-label { font-size: 12px; color: rgba(255,255,255,.35); margin-top: 5px; font-weight: 500; letter-spacing: .3px; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   TRUST MARQUEE
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.trust-bar {
+    background: #fff;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 0; overflow: hidden;
+}
+.marquee-wrap { display: flex; width: 100%; }
+.marquee-track {
+    display: flex; align-items: center; gap: 0;
+    animation: marquee 22s linear infinite;
+    white-space: nowrap; flex-shrink: 0;
+}
+.marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.trust-item {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    padding: 18px 36px; white-space: nowrap;
+    border-right: 1px solid var(--border);
+    transition: color .2s;
+}
+.trust-item:hover { color: var(--blue); }
+.trust-item i { font-size: 15px; color: var(--blue); }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   WHAT WE DO
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.what-we-do { background: var(--bg); }
+.what-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 22px; margin-top: 56px;
+}
+@media(max-width:900px){ .what-cards{grid-template-columns:1fr 1fr} }
+@media(max-width:600px){ .what-cards{grid-template-columns:1fr} }
+
+.what-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--r); padding: 34px 30px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--sh);
+    transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s, border-color .35s;
+    cursor: default;
+}
+/* Top gradient bar */
+.what-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--cc, var(--blue)), transparent);
+    opacity: 0; transition: opacity .35s;
+}
+/* Shimmer sweep */
+.what-card::after {
+    content: ''; position: absolute;
+    top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent);
+    transition: left .5s ease;
+}
+.what-card:hover { transform: translateY(-8px); box-shadow: var(--sh-lg); border-color: rgba(60,131,246,.2); }
+.what-card:hover::before { opacity: 1; }
+.what-card:hover::after { left: 150%; }
+
+.what-icon {
+    width: 54px; height: 54px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 20px;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.what-card:hover .what-icon { transform: scale(1.15) rotate(-5deg); }
+
+.what-card-title { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 9px; }
+.what-card-desc  { font-size: 14px; color: var(--muted); line-height: 1.72; }
+.what-card-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px; font-weight: 700; color: var(--blue);
+    text-decoration: none; margin-top: 18px; transition: gap .22s, color .22s;
+}
+.what-card-link:hover { gap: 10px; color: var(--blue-d); }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   WEB SERVICES
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.web-services { background: #fff; }
+.web-split {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 80px; align-items: center;
+}
+@media(max-width:800px){ .web-split{grid-template-columns:1fr;gap:52px} }
+
+.web-service-list { list-style: none; padding: 0; margin: 30px 0 0; }
+.web-service-item {
+    display: flex; align-items: flex-start; gap: 16px;
+    padding: 20px 0; border-bottom: 1px solid var(--border);
+    transition: background .2s;
+}
+.web-service-item:first-child { border-top: 1px solid var(--border); }
+.web-service-item:hover { background: rgba(60,131,246,.02); }
+.web-service-icon {
+    width: 42px; height: 42px; flex-shrink: 0;
+    border-radius: 11px; display: flex;
+    align-items: center; justify-content: center; font-size: 17px;
+    transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+}
+.web-service-item:hover .web-service-icon { transform: scale(1.15); }
+.web-service-text h4 { font-size: 15px; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+.web-service-text p  { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.65; }
+
+/* Code window visual */
+.web-visual {
+    position: relative; border-radius: 26px; overflow: hidden;
+    background: var(--ink2); padding: 36px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 440px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06), var(--sh-lg);
+}
+.web-visual::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 20%, rgba(60,131,246,.12) 0%, transparent 60%);
+    pointer-events: none;
+}
+.wv-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+        linear-gradient(rgba(60,131,246,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60,131,246,.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+.wv-window {
+    position: relative; z-index: 2;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px; padding: 20px;
+}
+.wv-bar { display: flex; gap: 7px; margin-bottom: 16px; align-items: center; }
+.wv-dot { width: 11px; height: 11px; border-radius: 50%; }
+.wv-dot:nth-child(1){background:#ef4444}
+.wv-dot:nth-child(2){background:#f59e0b}
+.wv-dot:nth-child(3){background:#10b981}
+.wv-title { font-size: 11px; color: rgba(255,255,255,.25); margin-left: 8px; font-family: monospace; letter-spacing: .5px; }
+.wv-line {
+    height: 9px; border-radius: 5px;
+    background: rgba(255,255,255,.08); margin-bottom: 9px;
+    position: relative; overflow: hidden;
+}
+.wv-line.typing { width: 0; transition: width 1s ease; }
+.wv-line.typing.typed { width: 100%; }
+.wv-line.b  { background: rgba(60,131,246,.55); }
+.wv-line.g  { background: rgba(16,185,129,.45); }
+.wv-line.v  { background: rgba(139,92,246,.4); }
+.wv-line.s60 { width:60%; } .wv-line.s70 { width:70%; } .wv-line.s80 { width:80%; }
+.wv-line.s40 { width:40%; } .wv-line.s55 { width:55%; }
+.wv-line::after {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+    transform:translateX(-100%);
+    animation: code-shimmer 3s ease 2s infinite;
+}
+@keyframes code-shimmer { 0%,100%{transform:translateX(-100%)} 50%{transform:translateX(100%)} }
+
+.wv-pills { display:flex; flex-wrap:wrap; gap:8px; position:relative; z-index:2; margin-top:4px; }
+.wv-pill {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+    color: rgba(255,255,255,.65);
+    font-size: 11px; font-weight: 700; letter-spacing: .5px;
+    padding: 5px 13px; border-radius: 20px;
+    transition: background .2s, border-color .2s;
+}
+.wv-pill:hover { background: rgba(60,131,246,.2); border-color: rgba(60,131,246,.4); color: #93c5fd; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   OPERATIONS
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.ops-section { background: var(--bg); }
+.ops-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 22px; margin-top: 56px;
+}
+@media(max-width:900px){ .ops-grid{grid-template-columns:1fr 1fr} }
+@media(max-width:580px){ .ops-grid{grid-template-columns:1fr} }
+.ops-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--r); padding: 30px 26px;
+    box-shadow: var(--sh);
+    position: relative; overflow: hidden;
+    transition: transform .32s cubic-bezier(.22,1,.36,1), box-shadow .32s;
+}
+.ops-card::after {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(255,255,255,0) 60%, rgba(255,255,255,.04) 100%);
+    pointer-events: none;
+}
+.ops-card:hover { transform: translateY(-6px) scale(1.01); box-shadow: var(--sh-lg); }
+.ops-icon-ring {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 16px;
+    position: relative;
+}
+.ops-icon-ring::before {
+    content:''; position:absolute; inset:-3px; border-radius:50%;
+    border: 2px solid var(--oc, var(--blue));
+    opacity:.2; transform:scale(1);
+    transition: transform .3s, opacity .3s;
+}
+.ops-card:hover .ops-icon-ring::before { transform:scale(1.3); opacity:.4; }
+.ops-card-title { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 7px; }
+.ops-card-desc  { font-size: 13px; color: var(--muted); line-height: 1.68; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HOW IT WORKS
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.how-it-works { background: #fff; }
+.how-steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; margin-top: 64px; position: relative;
+}
+@media(max-width:860px){ .how-steps{grid-template-columns:1fr 1fr;gap:36px} }
+@media(max-width:520px){ .how-steps{grid-template-columns:1fr} }
+
+/* Connector line with animated fill */
+.how-steps::before {
+    content:''; position:absolute; top:27px; left:12.5%; right:12.5%; height:2px;
+    background: rgba(226,232,240,1); z-index:0;
+}
+.how-connector {
+    position: absolute; top:27px; left:12.5%; height:2px; width:0;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    z-index: 1; transition: width 1.4s cubic-bezier(.22,1,.36,1);
+}
+.how-connector.filled { width: 75%; }
+@media(max-width:860px){ .how-steps::before,.how-connector{display:none} }
+
+.how-step { text-align:center; padding:0 16px; position:relative; z-index:2; }
+.how-step-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--blue);
+    color: var(--blue); font-size: 18px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 22px;
+    position: relative;
+    transition: transform .28s cubic-bezier(.34,1.56,.64,1), box-shadow .28s;
+}
+.how-step-num::before {
+    content:''; position:absolute; inset:-6px; border-radius:50%;
+    border: 2px solid var(--blue); opacity:0;
+    transition: all .3s;
+}
+.how-step-num::after {
+    content:''; position:absolute; inset:-12px; border-radius:50%;
+    border: 2px solid var(--blue); opacity:0;
+    transition: all .3s .05s;
+}
+.how-step:hover .how-step-num { transform:scale(1.12); box-shadow:0 0 0 8px rgba(60,131,246,.1); }
+.how-step:hover .how-step-num::before { opacity:.25; inset:-10px; }
+.how-step:hover .how-step-num::after  { opacity:.12; inset:-18px; }
+.how-step-title { font-size:15px; font-weight:800; color:var(--text); margin-bottom:8px; }
+.how-step-desc  { font-size:13px; color:var(--muted); line-height:1.72; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   STATS BAND
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.stats-band {
+    background: var(--ink); padding: 88px 0;
+    position: relative; overflow: hidden;
+}
+.stats-band::before {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image:
+        linear-gradient(rgba(60,131,246,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60,131,246,.055) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: grid-pan 20s linear infinite;
+}
+.stats-band-glow {
+    position:absolute; width:700px; height:200px;
+    background: radial-gradient(ellipse, rgba(60,131,246,.15) 0%, transparent 70%);
+    filter:blur(60px); top:50%; left:50%;
+    transform:translate(-50%,-50%); pointer-events:none;
+}
+.stats-grid {
+    display: grid; grid-template-columns: repeat(4,1fr);
+    gap: 0; text-align:center; position:relative; z-index:1;
+}
+@media(max-width:760px){ .stats-grid{grid-template-columns:repeat(2,1fr);gap:48px} }
+.stat-item { position:relative; }
+.stat-item:not(:last-child)::after {
+    content:''; position:absolute; right:0; top:20%; bottom:20%; width:1px;
+    background: rgba(255,255,255,.07);
+}
+@media(max-width:760px){ .stat-item:nth-child(2n)::after{display:none} }
+.stat-num {
+    font-size: clamp(2.4rem,4.5vw,3.4rem);
+    font-weight: 900; color: #fff; letter-spacing: -3px; line-height: 1;
+    background: linear-gradient(135deg, #fff 50%, rgba(60,131,246,.8));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+}
+.stat-num span { -webkit-text-fill-color: var(--blue); }
+.stat-lbl { font-size:13px; color:rgba(255,255,255,.38); margin-top:10px; font-weight:500; letter-spacing:.3px; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   WHY SECTION
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.why-section { background: var(--bg); }
+.why-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 22px; margin-top: 56px;
+}
+@media(max-width:700px){ .why-grid{grid-template-columns:1fr} }
+.why-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--r); padding: 34px 30px;
+    display: flex; gap: 20px; align-items: flex-start;
+    box-shadow: var(--sh);
+    position: relative; overflow: hidden;
+    transition: transform .32s cubic-bezier(.22,1,.36,1), box-shadow .32s;
+    /* tilt container */
+    transform-style: preserve-3d;
+}
+.why-card::before {
+    content:''; position:absolute; bottom:0; right:0;
+    width:120px; height:120px; border-radius:50%;
+    background: radial-gradient(circle, var(--wc-bg, rgba(60,131,246,.04)) 0%, transparent 70%);
+    transition: all .4s;
+}
+.why-card:hover { transform: translateY(-6px); box-shadow: var(--sh-lg); }
+.why-card:hover::before { width:180px; height:180px; }
+.why-icon-wrap {
+    width: 50px; height: 50px; flex-shrink:0; border-radius:14px;
+    display:flex; align-items:center; justify-content:center; font-size:20px;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.why-card:hover .why-icon-wrap { transform: scale(1.15) rotate(-6deg); }
+.why-card h4 { font-size:15px; font-weight:800; color:var(--text); margin:0 0 7px; }
+.why-card p  { font-size:13px; color:var(--muted); margin:0; line-height:1.68; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   AI TOOLS TEASER
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.ai-secondary { background: #fff; }
+.ai-teaser {
+    background: linear-gradient(135deg, #f0f7ff 0%, #f8fafc 60%, #f0fdf8 100%);
+    border: 1px solid var(--border);
+    border-radius: 26px; padding: 52px;
+    display: grid; grid-template-columns: 1fr auto;
+    gap: 36px; align-items: center;
+    position: relative; overflow: hidden;
+    box-shadow: var(--sh);
+}
+.ai-teaser::before {
+    content:''; position:absolute; top:-40px; right:-40px;
+    width:240px; height:240px; border-radius:50%;
+    background: radial-gradient(circle, rgba(60,131,246,.06) 0%, transparent 70%);
+    pointer-events:none;
+}
+@media(max-width:640px){ .ai-teaser{grid-template-columns:1fr} }
+.ai-teaser h3 { font-size:21px; font-weight:800; color:var(--text); margin-bottom:8px; }
+.ai-teaser p  { font-size:14px; color:var(--muted); margin:0; line-height:1.72; }
+.ai-pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.ai-pill {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 14px;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+    transition: border-color .2s, color .2s, box-shadow .2s;
+}
+.ai-pill:hover { border-color: var(--blue); color: var(--blue); box-shadow: 0 2px 8px rgba(60,131,246,.12); }
+.btn-outline {
+    display: inline-flex; align-items: center; gap: 9px;
+    border: 1.5px solid var(--blue); color: var(--blue);
+    background: transparent; font-size: 14px; font-weight: 700;
+    padding: 13px 26px; border-radius: 13px; text-decoration: none;
+    white-space: nowrap; transition: all .22s; position: relative; overflow: hidden;
+}
+.btn-outline::before {
+    content:''; position:absolute; inset:0;
+    background: var(--blue); transform:translateY(101%); transition:transform .28s ease;
+}
+.btn-outline span, .btn-outline i { position:relative; z-index:1; }
+.btn-outline:hover::before { transform:translateY(0); }
+.btn-outline:hover { color:#fff; }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   FINAL CTA
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.final-cta {
+    background: var(--ink); padding: 120px 0;
+    position: relative; overflow: hidden; text-align:center;
+}
+.final-cta::before {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image:
+        linear-gradient(rgba(60,131,246,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60,131,246,.045) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: grid-pan 25s linear infinite;
+}
+.cta-glow-1 {
+    position:absolute; width:700px; height:700px; border-radius:50%;
+    filter:blur(110px); pointer-events:none;
+    background: radial-gradient(circle, rgba(60,131,246,.22) 0%, transparent 70%);
+    top:50%; left:50%; transform:translate(-50%,-50%);
+    animation: gfloat 10s ease-in-out infinite alternate;
+}
+.cta-glow-2 {
+    position:absolute; width:400px; height:400px; border-radius:50%;
+    filter:blur(90px); pointer-events:none;
+    background: radial-gradient(circle, rgba(16,185,129,.14) 0%, transparent 70%);
+    top:0; right:0;
+    animation: gfloat 14s ease-in-out infinite alternate-reverse;
+}
+.final-cta-inner { position:relative; z-index:2; }
+.final-cta h2 {
+    font-size: clamp(2.2rem, 4.5vw, 3.3rem);
+    font-weight: 900; color: #fff;
+    letter-spacing: -2px; margin-bottom: 18px;
+}
+.final-cta h2 span { color: var(--blue); }
+.final-cta p { font-size:17px; color:rgba(255,255,255,.48); line-height:1.85; max-width:500px; margin:0 auto 44px; }
+.cta-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+</style>
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+     HERO
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="hero" id="hero-section">
+    <div class="hero-grid"></div>
+    <div class="hero-glow hg1"></div>
+    <div class="hero-glow hg2"></div>
+    <div class="hero-glow hg3"></div>
+    <div class="hero-spotlight" id="spotlight"></div>
+    <div class="hero-particles" id="hero-particles"></div>
+
+    <div class="container">
+        <div class="hero-inner" style="max-width:720px;">
+            <div class="hero-badge sr sr-d1">
+                <span class="hero-badge-dot"></span>
+                Business Backbone Agency
             </div>
-        </a>
-        <a href="/products" style="text-decoration:none;">
-            <div class="button-hollow reveal reveal-delay-6">
-                Explore Solutions <i class="bi bi-arrow-right ms-2"></i>
-            </div>
-        </a>
-
-    </div>
-</div>
-
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- WHO WE HELP                                                -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 pt-5">
-
-    <h2 class="reveal">Who We Help</h2>
-    <p class="text-content reveal reveal-delay-1">Two audiences. One mission — make AI actually work for you.</p>
-
-    <div class="row g-4 justify-content-center mt-2">
-
-        <div class="col-md-6">
-            <div class="cards reveal-left reveal-delay-2">
-                <div class="card-head">
-                    <i class="bi bi-building me-2" style="color:#3C83F6;"></i>Businesses & Startups
-                </div>
-                <div class="card-content">
-                    Automate your operations, scale your marketing, and design AI workflows across every department — without needing a technical team.
-                </div>
-                <div class="card-content">
-                    <strong style="color:#3C83F6;">Best for:</strong> Founders · Agencies · Service businesses · HR teams · Retail
-                </div>
-                <div class="card-link mt-3">
-                    <a href="/products">View Business Plans <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-right reveal-delay-2">
-                <div class="card-head">
-                    <i class="bi bi-camera-video me-2" style="color:#10b981;"></i>Creators & Solopreneurs
-                </div>
-                <div class="card-content">
-                    Build AI-powered content workflows for YouTube, Instagram, and beyond. Get prompt libraries, tool stacks, and ready-made creator systems.
-                </div>
-                <div class="card-content">
-                    <strong style="color:#10b981;">Best for:</strong> YouTubers · Instagram creators · Freelancers · Coaches
-                </div>
-                <div class="card-link mt-3">
-                    <a href="/products">View Creator Plans <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- AI TOOLS RATING SECTION                                    -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<section class="ai-rating-section container mt-5 pt-5 pb-5">
-    <div class="container" style="position: relative; z-index: 1;">
-
-        <div class="text-center">
-            <h2 class="ai-rating-heading reveal">AI Tool <span>Ratings & Comparisons</span></h2>
-            <p class="ai-rating-sub reveal reveal-delay-1">
-                We test every major AI tool across 10 real criteria — quality, speed, value, creativity and more.<br>
-                Honest ratings. No sponsorships. Just facts.
+            <h1>
+                <span class="word sr sr-d2">We</span>
+                <span class="word sr sr-d2"> build</span>
+                <span class="word sr sr-d2"> &amp;</span>
+                <span class="word sr sr-d3"> manage</span>
+                <span class="h1-line">
+                    <span class="word sr sr-d3 h1-accent">your</span>
+                    <span class="word sr sr-d4 h1-accent"> business</span>
+                    <span class="word sr sr-d4 h1-accent"> backbone.</span>
+                </span>
+            </h1>
+            <p class="hero-sub sr sr-d5">
+                From websites and SEO to invoices, quotations, and daily operations â€”
+                we handle the systems that keep your business running, so you can focus on growth.
             </p>
-        </div>
-
-        {% if top_ai_tool %}
-        <div class="top-pick-card reveal reveal-delay-2">
-            <div class="top-pick-badge">
-                <i class="bi bi-trophy-fill"></i> #1 Top Rated Tool This Month
+            <div class="hero-actions sr sr-d5">
+                <a href="/client-dashboard" class="btn-cta-primary">
+                    <i class="bi bi-send"></i> Start a Project
+                </a>
+                <a href="#services" class="btn-cta-ghost">
+                    See What We Do <i class="bi bi-arrow-down"></i>
+                </a>
             </div>
-            <div class="top-pick-layout">
-                <div class="top-pick-icon">
-                    {% if top_ai_tool.image_url %}
-                    <img src="{{ top_ai_tool.image_url }}" alt="{{ top_ai_tool.name }}" style="width:46px;height:46px;object-fit:contain;">
-                    {% else %}
-                    <i class="bi bi-robot"></i>
-                    {% endif %}
+            <div class="hero-metrics sr sr-d6">
+                <div class="hero-metric">
+                    <div class="hero-metric-num">24h</div>
+                    <div class="hero-metric-label">Proposal turnaround</div>
                 </div>
-                <div class="top-pick-info">
-                    <div class="top-pick-name">{{ top_ai_tool.name }}</div>
-                    <div class="top-pick-cat">AI Tool Ranking</div>
-                    <div class="top-pick-best">
-                        <i class="bi bi-check-circle-fill" style="color:#10b981"></i>
-                        Best for: {{ top_ai_tool.best_for }}
-                    </div>
-                    <div class="top-pick-bars">
-                        <div class="mini-bar-row">
-                            <div class="mini-bar-label">Quality</div>
-                            <div class="mini-bar-track"><div class="mini-bar-fill" data-width="{{ top_ai_tool.quality * 10 }}"></div></div>
-                            <div class="mini-bar-val">{{ top_ai_tool.quality }}</div>
-                        </div>
-                        <div class="mini-bar-row">
-                            <div class="mini-bar-label">Creativity</div>
-                            <div class="mini-bar-track"><div class="mini-bar-fill" data-width="{{ top_ai_tool.creativity * 10 }}"></div></div>
-                            <div class="mini-bar-val">{{ top_ai_tool.creativity }}</div>
-                        </div>
-                        <div class="mini-bar-row">
-                            <div class="mini-bar-label">Accuracy</div>
-                            <div class="mini-bar-track"><div class="mini-bar-fill" data-width="{{ top_ai_tool.accuracy * 10 }}"></div></div>
-                            <div class="mini-bar-val">{{ top_ai_tool.accuracy }}</div>
-                        </div>
-                        <div class="mini-bar-row">
-                            <div class="mini-bar-label">Consistency</div>
-                            <div class="mini-bar-track"><div class="mini-bar-fill" data-width="{{ top_ai_tool.consistency * 10 }}"></div></div>
-                            <div class="mini-bar-val">{{ top_ai_tool.consistency }}</div>
-                        </div>
-                    </div>
+                <div class="hero-metric">
+                    <div class="hero-metric-num">3Ã—</div>
+                    <div class="hero-metric-label">Faster workflows</div>
                 </div>
-                <div class="top-pick-score-block">
-                    <div class="top-pick-score">{{ top_ai_tool.overall }}</div>
-                    {% if top_ai_tool.overall >= 9 %}<div class="top-pick-stars">★★★★★</div>
-                    {% elif top_ai_tool.overall >= 8 %}<div class="top-pick-stars">★★★★☆</div>
-                    {% elif top_ai_tool.overall >= 7 %}<div class="top-pick-stars">★★★☆☆</div>
-                    {% elif top_ai_tool.overall >= 6 %}<div class="top-pick-stars">★★☆☆☆</div>
-                    {% else %}<div class="top-pick-stars">★☆☆☆☆</div>{% endif %}
-                    <div class="top-pick-score-label">out of 10</div>
+                <div class="hero-metric">
+                    <div class="hero-metric-num">40%</div>
+                    <div class="hero-metric-label">Error reduction</div>
+                </div>
+                <div class="hero-metric" style="padding-right:0;">
+                    <div class="hero-metric-num">20h+</div>
+                    <div class="hero-metric-label">Saved weekly</div>
                 </div>
             </div>
-        </div>
-        {% endif %}
-
-        {% set ranked_tools = featured_ai_tools[1:5] if featured_ai_tools|length > 1 else [] %}
-        {% if ranked_tools %}
-        <div class="tool-grid reveal reveal-delay-3">
-            {% for tool in ranked_tools %}
-            <div class="tool-mini-card">
-                <div class="tool-mini-rank">#{{ loop.index + 1 }}</div>
-                <div class="tool-mini-top">
-                    <div class="tool-mini-icon" style="background:#eff6ff;">
-                        {% if tool.image_url %}
-                        <img src="{{ tool.image_url }}" alt="{{ tool.name }}" style="width:24px;height:24px;object-fit:contain;">
-                        {% else %}
-                        <i class="bi bi-cpu"></i>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <div class="tool-mini-name">{{ tool.name }}</div>
-                        <div class="tool-mini-cat">{{ tool.best_for }}</div>
-                    </div>
-                </div>
-                <div class="tool-mini-score-row">
-                    <div class="tool-mini-bar-track">
-                        <div class="tool-mini-bar-fill" data-width="{{ tool.overall_width }}"></div>
-                    </div>
-                    <div class="tool-mini-score-num">{{ tool.overall }}</div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        {% elif not top_ai_tool %}
-        <div class="tool-grid reveal reveal-delay-3">
-
-            <div class="tool-mini-card">
-                <div class="tool-mini-rank">#1</div>
-                <div class="tool-mini-top">
-                    <div class="tool-mini-icon" style="background:#eff6ff;">
-                        <i class="bi bi-chat-dots" style="color:#3C83F6;font-size:16px;"></i>
-                    </div>
-                    <div>
-                        <div class="tool-mini-name">ChatGPT</div>
-                        <div class="tool-mini-cat">Writing & General AI</div>
-                    </div>
-                </div>
-                <div class="tool-mini-score-row">
-                    <div class="tool-mini-bar-track"><div class="tool-mini-bar-fill" style="width:87%;"></div></div>
-                    <div class="tool-mini-score-num">8.7</div>
-                </div>
-            </div>
-
-            <div class="tool-mini-card">
-                <div class="tool-mini-rank">#2</div>
-                <div class="tool-mini-top">
-                    <div class="tool-mini-icon" style="background:#f0fdf4;">
-                        <i class="bi bi-stars" style="color:#10b981;font-size:16px;"></i>
-                    </div>
-                    <div>
-                        <div class="tool-mini-name">Claude</div>
-                        <div class="tool-mini-cat">Writing & Research</div>
-                    </div>
-                </div>
-                <div class="tool-mini-score-row">
-                    <div class="tool-mini-bar-track"><div class="tool-mini-bar-fill" style="width:84%;"></div></div>
-                    <div class="tool-mini-score-num">8.4</div>
-                </div>
-            </div>
-
-            <div class="tool-mini-card">
-                <div class="tool-mini-rank">#3</div>
-                <div class="tool-mini-top">
-                    <div class="tool-mini-icon" style="background:#fefce8;">
-                        <i class="bi bi-search" style="color:#f59e0b;font-size:16px;"></i>
-                    </div>
-                    <div>
-                        <div class="tool-mini-name">Perplexity</div>
-                        <div class="tool-mini-cat">Research & Web AI</div>
-                    </div>
-                </div>
-                <div class="tool-mini-score-row">
-                    <div class="tool-mini-bar-track"><div class="tool-mini-bar-fill" style="width:82%;"></div></div>
-                    <div class="tool-mini-score-num">8.2</div>
-                </div>
-            </div>
-
-            <div class="tool-mini-card">
-                <div class="tool-mini-rank">#4</div>
-                <div class="tool-mini-top">
-                    <div class="tool-mini-icon" style="background:#faf5ff;">
-                        <i class="bi bi-image" style="color:#8b5cf6;font-size:16px;"></i>
-                    </div>
-                    <div>
-                        <div class="tool-mini-name">Midjourney</div>
-                        <div class="tool-mini-cat">AI Image Generation</div>
-                    </div>
-                </div>
-                <div class="tool-mini-score-row">
-                    <div class="tool-mini-bar-track"><div class="tool-mini-bar-fill" style="width:80%;"></div></div>
-                    <div class="tool-mini-score-num">8.0</div>
-                </div>
-            </div>
-
-        </div>
-        {% endif %}
-
-        <div class="ai-rating-cta reveal reveal-delay-4">
-            <div>
-                <div class="criteria-count-pill">
-                    <i class="bi bi-check2-circle"></i> Rated across 10 criteria &nbsp;·&nbsp;
-                    <i class="bi bi-shield-check"></i> No sponsored rankings
-                </div>
-            </div>
-            <a href="/ai-tools" class="btn-view-all">
-                View Full Comparison Table <i class="bi bi-arrow-right"></i>
-            </a>
         </div>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var bars = document.querySelectorAll('.ai-rating-section .mini-bar-fill, .ai-rating-section .tool-mini-bar-fill');
-            bars.forEach(function (bar) {
-                var raw = Number(bar.getAttribute('data-width') || 0);
-                var width = Math.max(0, Math.min(100, raw));
-                if (raw > 0) bar.style.width = width + '%';
-            });
-        });
-    </script>
 </section>
 
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- AI SOLUTIONS FOR REAL BUSINESSES                           -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 pt-5">
-
-    <h2 class="reveal reveal-delay-1">AI Solutions for Real Businesses</h2>
-    <p class="text-content reveal reveal-delay-2">See how AI solves real problems across industries.</p>
-
-    <div class="row g-4 justify-content-center mt-2">
-
-        <div class="col-md-6">
-            <div class="cards reveal-left reveal-delay-2">
-                <div class="card-head">
-                    <i class="bi bi-house-door me-2" style="color:#3C83F6;"></i>AI for Real Estate
-                </div>
-                <div class="card-content"><strong class="text-danger">Problem:</strong> Manual lead follow-ups waste hours every day</div>
-                <div class="card-content"><strong class="text-primary">Solution:</strong> AI lead qualification + WhatsApp automation</div>
-                <div class="card-content"><strong class="text-success">Result:</strong> Faster conversions, zero manual follow-up</div>
-                <div class="card-link mt-3">
-                    <a href="/products">Get Your Custom AI Plan <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TRUST MARQUEE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div class="trust-bar">
+    <div class="marquee-wrap">
+        <div class="marquee-track" id="marquee-track">
+            <div class="trust-item"><i class="bi bi-code-slash"></i> End-to-End Web Development</div>
+            <div class="trust-item"><i class="bi bi-arrow-repeat"></i> Monthly Maintenance Plans</div>
+            <div class="trust-item"><i class="bi bi-wordpress"></i> SEO WordPress Sites</div>
+            <div class="trust-item"><i class="bi bi-receipt"></i> Invoice &amp; Quote Management</div>
+            <div class="trust-item"><i class="bi bi-calculator"></i> Bookkeeping Support</div>
+            <div class="trust-item"><i class="bi bi-database-check"></i> Data Collection &amp; Cleanup</div>
+            <div class="trust-item"><i class="bi bi-headset"></i> Dedicated Support Team</div>
+            <!-- duplicate for seamless loop -->
+            <div class="trust-item"><i class="bi bi-code-slash"></i> End-to-End Web Development</div>
+            <div class="trust-item"><i class="bi bi-arrow-repeat"></i> Monthly Maintenance Plans</div>
+            <div class="trust-item"><i class="bi bi-wordpress"></i> SEO WordPress Sites</div>
+            <div class="trust-item"><i class="bi bi-receipt"></i> Invoice &amp; Quote Management</div>
+            <div class="trust-item"><i class="bi bi-calculator"></i> Bookkeeping Support</div>
+            <div class="trust-item"><i class="bi bi-database-check"></i> Data Collection &amp; Cleanup</div>
+            <div class="trust-item"><i class="bi bi-headset"></i> Dedicated Support Team</div>
         </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-right reveal-delay-2">
-                <div class="card-head">
-                    <i class="bi bi-megaphone me-2" style="color:#8b5cf6;"></i>AI for Social Media Agencies
-                </div>
-                <div class="card-content"><strong class="text-danger">Problem:</strong> Manual reporting eats into creative time</div>
-                <div class="card-content"><strong class="text-primary">Solution:</strong> AI content scheduling + auto-reporting</div>
-                <div class="card-content"><strong class="text-success">Result:</strong> Save 10–20 hours every week</div>
-                <div class="card-link mt-3">
-                    <a href="/products">Get Your Custom AI Plan <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-left reveal-delay-3">
-                <div class="card-head">
-                    <i class="bi bi-people me-2" style="color:#10b981;"></i>AI for HR Teams
-                </div>
-                <div class="card-content"><strong class="text-danger">Problem:</strong> Manual resume sorting slows down hiring</div>
-                <div class="card-content"><strong class="text-primary">Solution:</strong> AI resume screening + candidate scoring</div>
-                <div class="card-content"><strong class="text-success">Result:</strong> 70% faster hiring pipeline</div>
-                <div class="card-link mt-3">
-                    <a href="/products">Get Your Custom AI Plan <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-right reveal-delay-3">
-                <div class="card-head">
-                    <i class="bi bi-shop me-2" style="color:#f59e0b;"></i>AI for Retail & E-commerce
-                </div>
-                <div class="card-content"><strong class="text-danger">Problem:</strong> Inventory forecasting and follow-ups are fully manual</div>
-                <div class="card-content"><strong class="text-primary">Solution:</strong> AI demand forecasting + re-engagement automation</div>
-                <div class="card-content"><strong class="text-success">Result:</strong> Increased repeat sales, less dead stock</div>
-                <div class="card-link mt-3">
-                    <a href="/products">Get Your Custom AI Plan <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
     </div>
 </div>
 
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- STATS                                                      -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5">
-    <div class="row g-4 text-center reveal-zoom reveal-delay-2">
-
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div style="color:#3C83F6;font-size:25px;"><i class="bi bi-clock"></i></div>
-                <h3>20+</h3>
-                <p>Hours Saved Weekly</p>
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• WHAT WE DO â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="what-we-do s-pad" id="services">
+    <div class="container">
+        <div class="text-center">
+            <span class="s-label sr">Our Core Services</span>
+            <h2 class="s-title sr sr-d1">
+                Everything your business<br>needs to <span>run and scale</span>
+            </h2>
+            <p class="s-sub sr sr-d2" style="margin:0 auto;">
+                We don't just build websites or tick off tasks â€” we become the operational layer
+                your business relies on every day.
+            </p>
+        </div>
+        <div class="what-cards">
+            <div class="what-card sr sr-d1" style="--cc:#3C83F6;">
+                <div class="what-icon" style="background:rgba(60,131,246,.1);">
+                    <i class="bi bi-code-slash" style="color:#3C83F6;"></i>
+                </div>
+                <div class="what-card-title">Website Development</div>
+                <div class="what-card-desc">Full-stack websites built with clean code, fast performance, and a proper database backend. From landing pages to complex web apps.</div>
+                <a href="#web-services" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="what-card sr sr-d2" style="--cc:#10b981;">
+                <div class="what-icon" style="background:rgba(16,185,129,.1);">
+                    <i class="bi bi-arrow-repeat" style="color:#10b981;"></i>
+                </div>
+                <div class="what-card-title">Website Maintenance</div>
+                <div class="what-card-desc">Daily updates, performance monitoring, security patches, and ongoing optimisation. Monthly subscription â€” no surprises.</div>
+                <a href="#web-services" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="what-card sr sr-d3" style="--cc:#8b5cf6;">
+                <div class="what-icon" style="background:rgba(139,92,246,.1);">
+                    <i class="bi bi-wordpress" style="color:#8b5cf6;"></i>
+                </div>
+                <div class="what-card-title">SEO WordPress Sites</div>
+                <div class="what-card-desc">Fast, SEO-optimised WordPress websites built to rank. Technical SEO foundations built in from day one.</div>
+                <a href="#web-services" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="what-card sr sr-left sr-d1" style="--cc:#f59e0b;">
+                <div class="what-icon" style="background:rgba(245,158,11,.1);">
+                    <i class="bi bi-receipt" style="color:#f59e0b;"></i>
+                </div>
+                <div class="what-card-title">Invoice &amp; Quote Management</div>
+                <div class="what-card-desc">We create, track, and manage your invoices and quotations â€” keeping your billing accurate and cash flow clear.</div>
+                <a href="#operations" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="what-card sr sr-d2" style="--cc:#ef4444;">
+                <div class="what-icon" style="background:rgba(239,68,68,.1);">
+                    <i class="bi bi-journal-text" style="color:#ef4444;"></i>
+                </div>
+                <div class="what-card-title">Bookkeeping Support</div>
+                <div class="what-card-desc">Supplier invoice tracking, basic bookkeeping, and expense recording done for you â€” reliably and on schedule.</div>
+                <a href="#operations" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="what-card sr sr-right sr-d3" style="--cc:#06b6d4;">
+                <div class="what-icon" style="background:rgba(6,182,212,.1);">
+                    <i class="bi bi-database-check" style="color:#06b6d4;"></i>
+                </div>
+                <div class="what-card-title">Data Collection &amp; Correction</div>
+                <div class="what-card-desc">Messy spreadsheets, incomplete CRM records, or raw data â€” handled with accuracy and speed.</div>
+                <a href="#operations" class="what-card-link">Explore <i class="bi bi-arrow-right"></i></a>
             </div>
         </div>
-
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div style="color:#12BA82;font-size:25px;"><i class="bi bi-graph-down-arrow"></i></div>
-                <h3>40%</h3>
-                <p>Error Reduction</p>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="stat-card">
-                <div style="color:#F59E0B;font-size:25px;"><i class="bi bi-lightning-charge"></i></div>
-                <h3>3x</h3>
-                <p>Faster Workflows</p>
-            </div>
-        </div>
-
     </div>
-</div>
+</section>
 
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- HOW IT WORKS                                               -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 pt-5">
-
-    <h2 class="reveal">How It Works</h2>
-    <p class="text-content reveal reveal-delay-1">Three simple steps to get your AI implementation started.</p>
-
-    <div class="row g-4 justify-content-center mt-2">
-
-        <div class="col-md-4">
-            <div class="process-card reveal reveal-delay-2">
-                <div class="step-number">01</div>
-                <div class="icon-circle mb-3"><i class="bi bi-clipboard-data"></i></div>
-                <h5>Share Your Business</h5>
-                <p class="card-content">
-                    Fill out a short form about your business — your industry, team size, current tools, and biggest pain points.
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• WEB SERVICES â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="web-services s-pad" id="web-services">
+    <div class="container">
+        <div class="web-split">
+            <div>
+                <span class="s-label sr">Web Services</span>
+                <h2 class="s-title sr sr-d1">
+                    Websites that work as hard <span>as you do</span>
+                </h2>
+                <p class="s-sub sr sr-d2">
+                    We design, build, and maintain websites with proper architecture â€” not just pretty templates.
                 </p>
+                <ul class="web-service-list">
+                    <li class="web-service-item sr sr-d2">
+                        <div class="web-service-icon" style="background:rgba(60,131,246,.08);">
+                            <i class="bi bi-layers" style="color:#3C83F6;"></i>
+                        </div>
+                        <div class="web-service-text">
+                            <h4>Frontend + Backend + Database</h4>
+                            <p>Full-stack builds using modern frameworks with scalable APIs and clean database design.</p>
+                        </div>
+                    </li>
+                    <li class="web-service-item sr sr-d3">
+                        <div class="web-service-icon" style="background:rgba(16,185,129,.08);">
+                            <i class="bi bi-shield-check" style="color:#10b981;"></i>
+                        </div>
+                        <div class="web-service-text">
+                            <h4>Daily Maintenance Subscription</h4>
+                            <p>Security updates, performance monitoring, uptime checks, and content changes â€” monthly.</p>
+                        </div>
+                    </li>
+                    <li class="web-service-item sr sr-d4">
+                        <div class="web-service-icon" style="background:rgba(139,92,246,.08);">
+                            <i class="bi bi-search" style="color:#8b5cf6;"></i>
+                        </div>
+                        <div class="web-service-text">
+                            <h4>SEO-Ready WordPress</h4>
+                            <p>Technical SEO foundations, fast load times, schema markup, and proper site architecture.</p>
+                        </div>
+                    </li>
+                    <li class="web-service-item sr sr-d5">
+                        <div class="web-service-icon" style="background:rgba(245,158,11,.08);">
+                            <i class="bi bi-phone" style="color:#f59e0b;"></i>
+                        </div>
+                        <div class="web-service-text">
+                            <h4>Mobile-First &amp; Performance-Tuned</h4>
+                            <p>Every build is responsive, fast, and optimised for Core Web Vitals from launch day.</p>
+                        </div>
+                    </li>
+                </ul>
+                <div class="sr sr-d5" style="margin-top:36px;">
+                    <a href="/client-dashboard" class="btn-cta-primary" style="display:inline-flex;">
+                        Start a Web Project <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="sr sr-zoom sr-d2">
+                <div class="web-visual">
+                    <div class="wv-grid"></div>
+                    <div class="wv-window">
+                        <div class="wv-bar">
+                            <div class="wv-dot"></div>
+                            <div class="wv-dot"></div>
+                            <div class="wv-dot"></div>
+                            <span class="wv-title">index.tsx</span>
+                        </div>
+                        <div class="wv-line b s70"></div>
+                        <div class="wv-line s80"></div>
+                        <div class="wv-line s55"></div>
+                        <div class="wv-line g s70" style="margin-top:14px;"></div>
+                        <div class="wv-line s60"></div>
+                        <div class="wv-line s80"></div>
+                        <div class="wv-line v s40" style="margin-top:14px;"></div>
+                        <div class="wv-line s70"></div>
+                        <div class="wv-line s55"></div>
+                    </div>
+                    <div>
+                        <div style="color:rgba(255,255,255,.3);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;position:relative;z-index:2;">Stack</div>
+                        <div class="wv-pills">
+                            <span class="wv-pill">React</span>
+                            <span class="wv-pill">FastAPI</span>
+                            <span class="wv-pill">PostgreSQL</span>
+                            <span class="wv-pill">WordPress</span>
+                            <span class="wv-pill">Supabase</span>
+                            <span class="wv-pill">Tailwind</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-
-        <div class="col-md-4">
-            <div class="process-card reveal reveal-delay-3">
-                <div class="step-number">02</div>
-                <div class="icon-circle mb-3"><i class="bi bi-cpu"></i></div>
-                <h5>We Build Your Roadmap</h5>
-                <p class="card-content">
-                    We analyse your workflow and design a department-wise AI strategy with tool recommendations and a 30-day plan.
-                </p>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="process-card reveal reveal-delay-4">
-                <div class="step-number">03</div>
-                <div class="icon-circle mb-3"><i class="bi bi-rocket-takeoff"></i></div>
-                <h5>Implement & Automate</h5>
-                <p class="card-content">
-                    Follow the roadmap, implement the tools, and start saving time within the first week. We support you throughout.
-                </p>
-            </div>
-        </div>
-
     </div>
-</div>
+</section>
 
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- WHY JOIN EARLY (replaces fake testimonials)                -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 pt-5">
-
-    <h2 class="reveal">Why Join Early</h2>
-    <p class="text-content reveal reveal-delay-1">BUDASAI is in early access. Get in before we scale.</p>
-
-    <div class="row g-4 justify-content-center mt-2">
-
-        <div class="col-md-4">
-            <div class="cards reveal-left reveal-delay-2" style="text-align:center;">
-                <div style="font-size:2.2rem;margin-bottom:14px;color:#3C83F6;">
-                    <i class="bi bi-tag-fill"></i>
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• OPERATIONS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="ops-section s-pad" id="operations">
+    <div class="container">
+        <div class="text-center">
+            <span class="s-label sr">Business Operations</span>
+            <h2 class="s-title sr sr-d1">
+                The back-office work that keeps<br>your business <span>actually running</span>
+            </h2>
+            <p class="s-sub sr sr-d2" style="margin:0 auto;">
+                We take on the repetitive, time-consuming work your team shouldn't have to do â€”
+                accurate, on time, every time.
+            </p>
+        </div>
+        <div class="ops-grid">
+            <div class="ops-card sr sr-d1">
+                <div class="ops-icon-ring" style="background:rgba(245,158,11,.1);--oc:#f59e0b;">
+                    <i class="bi bi-receipt-cutoff" style="color:#f59e0b;"></i>
                 </div>
-                <div class="card-head">Early Access Pricing</div>
-                <div class="card-content">
-                    Lock in launch pricing before we scale. Blueprint starts at ₹4,999. Price increases as we grow.
+                <div class="ops-card-title">Invoice Creation &amp; Management</div>
+                <div class="ops-card-desc">We draft, format, send, and track your client invoices â€” keeping billing clean and chasing overdue payments so you don't have to.</div>
+            </div>
+            <div class="ops-card sr sr-d2">
+                <div class="ops-icon-ring" style="background:rgba(60,131,246,.1);--oc:#3C83F6;">
+                    <i class="bi bi-file-earmark-text" style="color:#3C83F6;"></i>
                 </div>
-                <div class="card-link mt-3">
-                    <a href="/products">View Plans <i class="bi bi-arrow-right-short"></i></a>
+                <div class="ops-card-title">Quotation Handling</div>
+                <div class="ops-card-desc">Prepare and send professional quotations quickly. We handle the back-and-forth with clients so deals move faster.</div>
+            </div>
+            <div class="ops-card sr sr-d3">
+                <div class="ops-icon-ring" style="background:rgba(239,68,68,.1);--oc:#ef4444;">
+                    <i class="bi bi-truck" style="color:#ef4444;"></i>
                 </div>
+                <div class="ops-card-title">Supplier Invoice Tracking</div>
+                <div class="ops-card-desc">Never miss a supplier payment or lose a bill again. We log, track, and reconcile supplier invoices against purchase orders.</div>
+            </div>
+            <div class="ops-card sr sr-left sr-d1">
+                <div class="ops-icon-ring" style="background:rgba(16,185,129,.1);--oc:#10b981;">
+                    <i class="bi bi-calculator" style="color:#10b981;"></i>
+                </div>
+                <div class="ops-card-title">Basic Bookkeeping Support</div>
+                <div class="ops-card-desc">Expense categorisation, monthly summaries, and reconciliation support â€” enough to keep your accountant happy and numbers clear.</div>
+            </div>
+            <div class="ops-card sr sr-d2">
+                <div class="ops-icon-ring" style="background:rgba(139,92,246,.1);--oc:#8b5cf6;">
+                    <i class="bi bi-table" style="color:#8b5cf6;"></i>
+                </div>
+                <div class="ops-card-title">Data Collection</div>
+                <div class="ops-card-desc">We gather structured data from the web, documents, or forms â€” organised exactly how you need it.</div>
+            </div>
+            <div class="ops-card sr sr-right sr-d3">
+                <div class="ops-icon-ring" style="background:rgba(6,182,212,.1);--oc:#06b6d4;">
+                    <i class="bi bi-database-gear" style="color:#06b6d4;"></i>
+                </div>
+                <div class="ops-card-title">Data Correction &amp; Cleanup</div>
+                <div class="ops-card-desc">Duplicate records, formatting inconsistencies, wrong values â€” we clean your datasets so your team can trust the numbers.</div>
             </div>
         </div>
-
-        <div class="col-md-4">
-            <div class="cards reveal-zoom reveal-delay-2" style="text-align:center;">
-                <div style="font-size:2.2rem;margin-bottom:14px;color:#10b981;">
-                    <i class="bi bi-person-check-fill"></i>
-                </div>
-                <div class="card-head">Direct Founder Access</div>
-                <div class="card-content">
-                    Work directly with the founder. Get a personalised AI strategy built for your exact business — not a template.
-                </div>
-                <div class="card-link mt-3">
-                    <a href="/about#contact-section">Talk to Us <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="cards reveal-right reveal-delay-2" style="text-align:center;">
-                <div style="font-size:2.2rem;margin-bottom:14px;color:#f59e0b;">
-                    <i class="bi bi-envelope-paper-fill"></i>
-                </div>
-                <div class="card-head">Weekly AI Insights</div>
-                <div class="card-content">
-                    Practical AI tips, tool breakdowns, workflow ideas, and automation guides — every week, free.
-                </div>
-                <div class="card-link mt-3">
-                    <a href="/about#contact-section">Join Newsletter <i class="bi bi-arrow-right-short"></i></a>
-                </div>
-            </div>
-        </div>
-
     </div>
-</div>
+</section>
 
-
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- EXAMPLE IMPLEMENTATIONS                                    -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 pt-5">
-
-    <h2 class="reveal">Example AI Implementations</h2>
-    <p class="text-content reveal reveal-delay-1">
-        Real-world scenarios showing how businesses use BUDASAI workflows.
-    </p>
-
-    <div class="row g-4 justify-content-center">
-
-        <div class="col-md-6">
-            <div class="cards reveal-left reveal-delay-2">
-                <div class="story-card-cat">Marketing</div>
-                <div class="card-head">Agency Saves 15+ Hours Every Week</div>
-                <div class="card-content">
-                    A social media agency eliminates manual reporting and content scheduling using AI automation —
-                    freeing the whole team to focus on creative strategy instead of repetitive tasks.
-                </div>
-                <div class="card-link mt-2">
-                    <a href="/story">See How It Works <i class="bi bi-chevron-right"></i></a>
-                </div>
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• HOW IT WORKS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="how-it-works s-pad">
+    <div class="container">
+        <div class="text-center">
+            <span class="s-label sr">Simple Process</span>
+            <h2 class="s-title sr sr-d1">How it <span>works</span></h2>
+            <p class="s-sub sr sr-d2" style="margin:0 auto;">From first message to delivered work â€” a clear, no-nonsense process.</p>
+        </div>
+        <div class="how-steps" id="how-steps">
+            <div class="how-connector" id="how-connector"></div>
+            <div class="how-step sr sr-flip sr-d1">
+                <div class="how-step-num">1</div>
+                <div class="how-step-title">Tell Us What You Need</div>
+                <div class="how-step-desc">Fill out a short brief describing your project or the work slowing your team down.</div>
+            </div>
+            <div class="how-step sr sr-flip sr-d2">
+                <div class="how-step-num">2</div>
+                <div class="how-step-title">We Send a Proposal</div>
+                <div class="how-step-desc">Within 24 hours you receive a scoped proposal with clear pricing and timeline.</div>
+            </div>
+            <div class="how-step sr sr-flip sr-d3">
+                <div class="how-step-num">3</div>
+                <div class="how-step-title">Work Begins</div>
+                <div class="how-step-desc">After approval, our team starts immediately â€” no long onboarding or bloated setup.</div>
+            </div>
+            <div class="how-step sr sr-flip sr-d4">
+                <div class="how-step-num">4</div>
+                <div class="how-step-title">Track &amp; Scale</div>
+                <div class="how-step-desc">Monitor progress in your client dashboard and scale up whenever your business needs it.</div>
             </div>
         </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-right reveal-delay-2">
-                <div class="story-card-cat">HR</div>
-                <div class="card-head">HR Team Cuts Resume Processing by 60%</div>
-                <div class="card-content">
-                    An HR team replaces manual resume sorting with an AI screening system — reducing
-                    time-to-shortlist and improving the quality of candidates that reach interviews.
-                </div>
-                <div class="card-link mt-2">
-                    <a href="/story">See How It Works <i class="bi bi-chevron-right"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-left reveal-delay-3">
-                <div class="story-card-cat">Sales</div>
-                <div class="card-head">Sales Team Automates Lead Follow-Up</div>
-                <div class="card-content">
-                    A real estate agency uses AI to qualify inbound leads and trigger personalised follow-ups
-                    automatically — converting more leads without adding headcount.
-                </div>
-                <div class="card-link mt-2">
-                    <a href="/story">See How It Works <i class="bi bi-chevron-right"></i></a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="cards reveal-right reveal-delay-3">
-                <div class="story-card-cat">Operations</div>
-                <div class="card-head">Founder Reclaims 10 Hours a Week</div>
-                <div class="card-content">
-                    A solo founder automates email triage, report generation, and client onboarding using a custom
-                    AI workflow stack — spending less time on admin and more time on growth.
-                </div>
-                <div class="card-link mt-2">
-                    <a href="/story">See How It Works <i class="bi bi-chevron-right"></i></a>
-                </div>
-            </div>
-        </div>
-
     </div>
-</div>
+</section>
 
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• STATS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="stats-band">
+    <div class="stats-band-glow"></div>
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-item sr sr-d1">
+                <div class="stat-num" data-target="24" data-suffix="h">24<span>h</span></div>
+                <div class="stat-lbl">Proposal turnaround</div>
+            </div>
+            <div class="stat-item sr sr-d2">
+                <div class="stat-num" data-target="20" data-suffix="h+">20<span>h+</span></div>
+                <div class="stat-lbl">Saved weekly per client</div>
+            </div>
+            <div class="stat-item sr sr-d3">
+                <div class="stat-num" data-target="40" data-suffix="%">40<span>%</span></div>
+                <div class="stat-lbl">Error reduction average</div>
+            </div>
+            <div class="stat-item sr sr-d4">
+                <div class="stat-num" data-target="3" data-suffix="Ã—">3<span>Ã—</span></div>
+                <div class="stat-lbl">Faster business workflows</div>
+            </div>
+        </div>
+    </div>
+</section>
 
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- FREE GUIDE CTA                                             -->
-<!-- ═══════════════════════════════════════════════════════════ -->
-<div class="container mt-5 mb-5">
-    <div class="download-card text-center reveal reveal-zoom reveal-delay-2">
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• WHY BUDASAI â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="why-section s-pad">
+    <div class="container">
+        <div class="text-center">
+            <span class="s-label sr">Why Us</span>
+            <h2 class="s-title sr sr-d1">Not just a vendor.<br>Your <span>operational partner.</span></h2>
+        </div>
+        <div class="why-grid">
+            <div class="why-card sr sr-left sr-d1" style="--wc-bg:rgba(60,131,246,.05);">
+                <div class="why-icon-wrap" style="background:rgba(60,131,246,.1);">
+                    <i class="bi bi-person-check" style="color:#3C83F6;"></i>
+                </div>
+                <div>
+                    <h4>Human Accuracy, Not Just Automation</h4>
+                    <p>We combine human judgment with the right tools â€” especially for work where accuracy and verification matter most.</p>
+                </div>
+            </div>
+            <div class="why-card sr sr-right sr-d2" style="--wc-bg:rgba(16,185,129,.05);">
+                <div class="why-icon-wrap" style="background:rgba(16,185,129,.1);">
+                    <i class="bi bi-lightning-charge" style="color:#10b981;"></i>
+                </div>
+                <div>
+                    <h4>Fast Setup, Zero Bloat</h4>
+                    <p>No lengthy onboarding or bloated implementations. We keep scope clear and delivery fast from day one.</p>
+                </div>
+            </div>
+            <div class="why-card sr sr-left sr-d2" style="--wc-bg:rgba(245,158,11,.05);">
+                <div class="why-icon-wrap" style="background:rgba(245,158,11,.1);">
+                    <i class="bi bi-graph-up-arrow" style="color:#f59e0b;"></i>
+                </div>
+                <div>
+                    <h4>Designed to Scale With You</h4>
+                    <p>Start with one service and add more as you grow. Monthly, project, or ongoing â€” the model flexes with you.</p>
+                </div>
+            </div>
+            <div class="why-card sr sr-right sr-d3" style="--wc-bg:rgba(139,92,246,.05);">
+                <div class="why-icon-wrap" style="background:rgba(139,92,246,.1);">
+                    <i class="bi bi-eye" style="color:#8b5cf6;"></i>
+                </div>
+                <div>
+                    <h4>Full Visibility, Always</h4>
+                    <p>Your client dashboard shows real-time status on every project â€” no chasing emails, no guessing where things stand.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-        <i class="bi bi-download download-icon"></i>
-
-        <h2>Free AI Starter Guide</h2>
-
-        <p class="card-content" style="max-width:500px;margin:auto;">
-            Download our free PDF and discover exactly where AI can save your business time and money —
-            no technical knowledge required.
-        </p>
-
-        <div class="download-form mt-3">
-            <button type="button" class="button-fill-square">
-                <a href="/products#plans" style="text-decoration:none;color:inherit;">
-                    Download Free PDF <i class="bi bi-file-earmark-arrow-down ms-1"></i>
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• AI TOOLS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="ai-secondary s-pad-sm">
+    <div class="container">
+        <div class="ai-teaser sr">
+            <div>
+                <span class="s-label" style="margin-bottom:8px;">Also on Budasai</span>
+                <h3>AI Tool Ratings &amp; Comparisons</h3>
+                <p>We test and rate major AI tools across 10 real criteria â€” quality, speed, value, creativity and more. Honest rankings, no sponsorships.</p>
+                <div class="ai-pills">
+                    <span class="ai-pill"><i class="bi bi-chat-dots" style="color:#3C83F6;"></i> ChatGPT</span>
+                    <span class="ai-pill"><i class="bi bi-stars" style="color:#f59e0b;"></i> Claude</span>
+                    <span class="ai-pill"><i class="bi bi-search" style="color:#10b981;"></i> Perplexity</span>
+                    <span class="ai-pill"><i class="bi bi-image" style="color:#8b5cf6;"></i> Midjourney</span>
+                    {% if top_ai_tool %}<span class="ai-pill"><i class="bi bi-trophy" style="color:#f59e0b;"></i> #1: {{ top_ai_tool.name }}</span>{% endif %}
+                </div>
+            </div>
+            <div>
+                <a href="/ai-tools" class="btn-outline">
+                    <span>View Rankings</span> <i class="bi bi-arrow-right"></i>
                 </a>
-            </button>
+            </div>
         </div>
-
     </div>
-</div>
+</section>
+
+<!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• FINAL CTA â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<section class="final-cta">
+    <div class="cta-glow-1"></div>
+    <div class="cta-glow-2"></div>
+    <div class="container">
+        <div class="final-cta-inner">
+            <h2 class="sr">Ready to hand off the work<br>that's slowing you <span>down?</span></h2>
+            <p class="sr sr-d1">Tell us what you need. We'll send a proposal within 24 hours with clear scope and pricing â€” no strings attached.</p>
+            <div class="cta-btns sr sr-d2">
+                <a href="/client-dashboard" class="btn-cta-primary">
+                    <i class="bi bi-send"></i> Start a Project
+                </a>
+                <a href="/products" class="btn-cta-ghost">
+                    View All Services <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    /* â”€â”€ Scroll reveal â”€â”€ */
+    const srEls = document.querySelectorAll('.sr,.sr-left,.sr-right,.sr-zoom,.sr-flip');
+    const srObs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add('visible'); srObs.unobserve(e.target); }
+        });
+    }, { threshold: 0.13, rootMargin: '0px 0px -36px 0px' });
+    srEls.forEach(el => srObs.observe(el));
+
+    /* â”€â”€ Hero reveal (immediate) â”€â”€ */
+    document.querySelectorAll('.hero .sr, .hero .word').forEach((el, i) => {
+        setTimeout(() => el.classList.add('visible', 'show'), 60 + i * 70);
+    });
+    setTimeout(() => {
+        document.querySelector('.h1-line')?.classList.add('lv');
+    }, 960);
+
+    /* â”€â”€ Floating particles â”€â”€ */
+    const pc = document.getElementById('hero-particles');
+    if (pc) {
+        for (let i = 0; i < 22; i++) {
+            const p = document.createElement('div');
+            p.className = 'hp';
+            const s = Math.random() * 4 + 2;
+            p.style.cssText = `
+                width:${s}px; height:${s}px;
+                left:${Math.random()*100}%;
+                bottom:${Math.random()*40}%;
+                opacity:${Math.random()*.6+.1};
+                animation-duration:${Math.random()*12+8}s;
+                animation-delay:${Math.random()*10}s;
+            `;
+            pc.appendChild(p);
+        }
+    }
+
+    /* â”€â”€ Spotlight follow mouse â”€â”€ */
+    const hs = document.getElementById('hero-section');
+    const sp = document.getElementById('spotlight');
+    if (hs && sp) {
+        hs.addEventListener('mousemove', (e) => {
+            const r = hs.getBoundingClientRect();
+            sp.style.left = (e.clientX - r.left) + 'px';
+            sp.style.top  = (e.clientY - r.top)  + 'px';
+        });
+    }
+
+    /* â”€â”€ How-it-works connector line â”€â”€ */
+    const connector = document.getElementById('how-connector');
+    if (connector) {
+        const cObs = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) { connector.classList.add('filled'); cObs.unobserve(e.target); }
+            });
+        }, { threshold: 0.4 });
+        cObs.observe(document.getElementById('how-steps') || connector);
+    }
+
+    /* â”€â”€ Animated counters â”€â”€ */
+    function runCounter(el) {
+        const target  = parseInt(el.dataset.target, 10);
+        const suffix  = el.dataset.suffix || '';
+        const dur     = 1400;
+        const start   = performance.now();
+        const tick = (ts) => {
+            const p    = Math.min((ts - start) / dur, 1);
+            const ease = 1 - Math.pow(1 - p, 3);
+            el.innerHTML = Math.round(ease * target) + '<span>' + suffix + '</span>';
+            if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }
+    const cntObs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) {
+                runCounter(e.target.querySelector('.stat-num'));
+                cntObs.unobserve(e.target);
+            }
+        });
+    }, { threshold: 0.5 });
+    document.querySelectorAll('.stat-item').forEach(el => cntObs.observe(el));
+
+    /* â”€â”€ Card tilt on mouse â”€â”€ */
+    document.querySelectorAll('.what-card, .ops-card, .why-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const r  = card.getBoundingClientRect();
+            const cx = (e.clientX - r.left) / r.width  - .5;
+            const cy = (e.clientY - r.top)  / r.height - .5;
+            card.style.transform = `translateY(-7px) perspective(600px) rotateX(${-cy*6}deg) rotateY(${cx*6}deg)`;
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = '';
+            card.style.transition = 'transform .5s cubic-bezier(.22,1,.36,1), box-shadow .35s';
+        });
+        card.addEventListener('mouseenter', () => {
+            card.style.transition = 'transform .15s ease, box-shadow .35s';
+        });
+    });
+})();
+</script>
 
 {% endblock %}

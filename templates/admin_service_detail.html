@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+{% block title %}Request Detail — Admin Service{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --blue: #3C83F6; --ink: #0a0f1e;
+        --text: #0f172a; --muted: #64748b;
+        --border: #e2e8f0; --bg: #F8FAFC;
+        --green: #10b981; --red: #ef4444;
+        --shadow: 0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+    }
+    body { background: var(--bg); }
+
+    /* ── HEADER ── */
+    .panel-header { background: var(--ink); padding: 36px 0 28px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .panel-header h1 { font-size: 1.4rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 12px; border-radius: 20px; font-size: 11px;
+        font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    }
+    .badge-submitted  { background:rgba(60,131,246,.15);  color:#93c5fd; border:1px solid rgba(60,131,246,.3); }
+    .badge-proposal   { background:rgba(245,158,11,.15);  color:#fcd34d; border:1px solid rgba(245,158,11,.3); }
+    .badge-approved   { background:rgba(16,185,129,.15);  color:#6ee7b7; border:1px solid rgba(16,185,129,.3); }
+    .badge-payment    { background:rgba(245,158,11,.2);   color:#fcd34d; border:1px solid rgba(245,158,11,.4); }
+    .badge-inprogress { background:rgba(99,102,241,.15);  color:#c4b5fd; border:1px solid rgba(99,102,241,.3); }
+    .badge-delivered  { background:rgba(16,185,129,.2);   color:#6ee7b7; border:1px solid rgba(16,185,129,.4); }
+    .badge-completed  { background:rgba(16,185,129,.25);  color:#34d399; border:1px solid rgba(16,185,129,.5); }
+    .badge-rejected   { background:rgba(239,68,68,.15);   color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+
+    /* ── CARDS ── */
+    .admin-card {
+        background: #fff; border: 1px solid var(--border);
+        border-radius: 16px; padding: 24px 26px;
+        margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .admin-card h3 {
+        font-size: 13px; font-weight: 700; letter-spacing: .8px;
+        text-transform: uppercase; color: var(--muted);
+        margin-bottom: 18px; padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; gap: 8px;
+    }
+    .admin-card h3 i { color: var(--blue); font-size: 16px; }
+
+    .detail-row { display: flex; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+    .detail-label { color: var(--muted); min-width: 120px; flex-shrink: 0; font-weight: 500; }
+    .detail-value { color: var(--text); }
+
+    /* ── FORMS ── */
+    .form-label-sm { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: .5px; }
+    .form-control-sm-custom {
+        width: 100%; padding: 9px 12px;
+        border: 1px solid var(--border); border-radius: 8px;
+        font-size: 13px; color: var(--text);
+        outline: none; transition: border-color .2s;
+        background: var(--bg);
+    }
+    .form-control-sm-custom:focus { border-color: var(--blue); background: #fff; }
+
+    .btn-primary-sm {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--blue); color: #fff;
+        font-size: 13px; font-weight: 700;
+        padding: 9px 18px; border-radius: 9px;
+        border: none; cursor: pointer; transition: all .2s;
+    }
+    .btn-primary-sm:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    /* ── STATUS UPDATE ── */
+    .status-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .status-btn {
+        padding: 7px 14px; border-radius: 8px;
+        font-size: 12px; font-weight: 700; cursor: pointer;
+        border: 1px solid var(--border); background: var(--bg);
+        color: var(--muted); transition: all .15s;
+    }
+    .status-btn:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .status-btn.current { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* ── PROPOSAL CARD ── */
+    .proposal-card {
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 12px; padding: 16px 18px; margin-bottom: 12px;
+    }
+    .proposal-price { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+
+    /* ── UPDATES ── */
+    .update-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .update-item:last-child { border-bottom: none; }
+    .update-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 5px; }
+
+    /* ── AUDIT ── */
+    .audit-row { font-size: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; gap: 12px; }
+    .audit-row:last-child { border-bottom: none; }
+    .audit-action { font-weight: 700; padding: 2px 8px; border-radius: 5px; flex-shrink: 0; }
+    .audit-create { background: rgba(16,185,129,.1); color: #065f46; }
+    .audit-update { background: rgba(60,131,246,.1); color: #1d4ed8; }
+
+    /* ── APPROVED TAG ── */
+    .approved-tag {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: rgba(16,185,129,.1); color: var(--green);
+        border: 1px solid rgba(16,185,129,.25);
+        font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media(max-width:700px){ .two-col { grid-template-columns: 1fr; } }
+</style>
+
+<!-- HEADER -->
+<div class="panel-header">
+    <div class="container">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <a href="/admin-service/requests" style="color:rgba(255,255,255,.4);font-size:12px;text-decoration:none;margin-bottom:10px;display:inline-block"><i class="bi bi-arrow-left me-1"></i>All Requests</a>
+                <h1>{{ service_request.client_name }} — {{ service_request.service_type }}</h1>
+                {% set s = service_request.status %}
+                {% if s == 'REQUEST_SUBMITTED' %}<span class="status-badge badge-submitted">Submitted</span>
+                {% elif s == 'PROPOSAL_SENT' %}<span class="status-badge badge-proposal">Proposal Sent</span>
+                {% elif s == 'APPROVED' %}<span class="status-badge badge-approved">Approved</span>
+                {% elif s == 'PAYMENT_PENDING' %}<span class="status-badge badge-payment">Payment Pending</span>
+                {% elif s == 'IN_PROGRESS' %}<span class="status-badge badge-inprogress">In Progress</span>
+                {% elif s == 'DELIVERED' %}<span class="status-badge badge-delivered">Delivered</span>
+                {% elif s == 'COMPLETED' %}<span class="status-badge badge-completed">Completed</span>
+                {% elif s == 'REJECTED' %}<span class="status-badge badge-rejected">Rejected</span>
+                {% endif %}
+            </div>
+            <div style="color:rgba(255,255,255,.3);font-size:11px;font-family:'JetBrains Mono',monospace">{{ service_request.id }}</div>
+            <button onclick="pageRefresh()" title="Refresh page"
+                style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);padding:7px 16px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s"
+                onmouseover="this.style.background='rgba(60,131,246,.25)'" onmouseout="this.style.background='rgba(255,255,255,.08)'">
+                <i class="bi bi-arrow-clockwise" id="admin-refresh-icon"></i> Refresh
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="container" style="max-width:1060px;padding:28px 16px 64px">
+    <div class="two-col">
+        <!-- LEFT COLUMN -->
+        <div>
+
+            <!-- CLIENT INFO -->
+            <div class="admin-card">
+                <h3><i class="bi bi-person"></i> Client Info</h3>
+                <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value">{{ service_request.client_name }}</span></div>
+                <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value">{{ service_request.email }}</span></div>
+                <div class="detail-row"><span class="detail-label">Company</span><span class="detail-value">{{ service_request.company or '—' }}</span></div>
+                <div class="detail-row"><span class="detail-label">Service</span><span class="detail-value">{{ service_request.service_type }}</span></div>
+                <div class="detail-row"><span class="detail-label">Description</span><span class="detail-value" style="white-space:pre-wrap">{{ service_request.description }}</span></div>
+                <div class="detail-row"><span class="detail-label">Submitted</span><span class="detail-value">{{ service_request.created_at[:16].replace('T',' ') }}</span></div>
+                <div class="mt-3">
+                    <a href="/request/{{ service_request.id }}" target="_blank" style="font-size:12px;color:var(--blue)"><i class="bi bi-box-arrow-up-right me-1"></i>Client View</a>
+                </div>
+            </div>
+
+            <!-- STATUS UPDATE -->
+            <div class="admin-card">
+                <h3><i class="bi bi-arrow-repeat"></i> Update Status</h3>
+                <form method="post" action="/admin-service/status/update">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="status-grid mb-3">
+                        {% for st in ['REQUEST_SUBMITTED','PROPOSAL_SENT','APPROVED','PAYMENT_PENDING','IN_PROGRESS','DELIVERED','COMPLETED','REJECTED'] %}
+                        <button type="submit" name="new_status" value="{{ st }}"
+                            class="status-btn {% if service_request.status == st %}current{% endif %}">
+                            {{ st.replace('_',' ') }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- PROPOSAL SECTION -->
+            <div class="admin-card">
+                <h3><i class="bi bi-file-earmark-check"></i> Proposals</h3>
+                {% set accepted_proposal = proposals | selectattr('status', 'equalto', 'ACCEPTED') | first %}
+                {% set pending_proposal = proposals | selectattr('status', 'equalto', 'PENDING') | list | last %}
+                {% set editable_proposal = accepted_proposal or pending_proposal %}
+                {% for p in proposals %}
+                <div class="proposal-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="proposal-price">${{ "%.2f"|format(p.price) }}</div>
+                            <div style="font-size:12px;color:var(--muted)"><i class="bi bi-clock me-1"></i>{{ p.timeline }}</div>
+                        </div>
+                        {% if p.status == 'ACCEPTED' %}<span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Accepted</span>
+                        {% elif p.status == 'REJECTED' %}<span style="background:rgba(239,68,68,.1);color:#ef4444;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">Rejected</span>
+                        {% else %}<span style="background:rgba(245,158,11,.1);color:#b45309;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">Pending</span>
+                        {% endif %}
+                    </div>
+                    <p style="font-size:13px;color:#374151;margin:0">{{ p.scope }}</p>
+                </div>
+                {% else %}
+                <p style="color:var(--muted);font-size:13px">No proposals yet.</p>
+                {% endfor %}
+
+                <hr style="margin:16px 0">
+                {% if editable_proposal %}
+                {% if accepted_proposal %}
+                <p style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px"><i class="bi bi-lock-fill me-1"></i> Proposal Accepted &mdash; Edit Amount Only</p>
+                {% else %}
+                <p style="font-size:12px;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px"><i class="bi bi-arrow-repeat me-1"></i> Proposal Sent &mdash; Edit Amount to Resend</p>
+                {% endif %}
+                <form method="post" action="/admin-service/proposal/update-amount">
+                    <input type="hidden" name="proposal_id" value="{{ editable_proposal.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Revised Price (USD)</label>
+                        <input type="number" name="price" step="0.01" class="form-control-sm-custom" required value="{{ '%.2f'|format(editable_proposal.price) }}">
+                    </div>
+                    <button type="submit" class="btn-primary-sm" style="background:var(--green)"><i class="bi bi-pencil"></i> Update Amount</button>
+                </form>
+                {% else %}
+                <p style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Create Proposal</p>
+                <form method="post" action="/admin-service/proposal/create">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Price (USD)</label>
+                        <input type="number" name="price" step="0.01" class="form-control-sm-custom" required placeholder="e.g. 1500">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label-sm">Timeline</label>
+                        <input type="text" name="timeline" class="form-control-sm-custom" required placeholder="e.g. 2&ndash;3 weeks">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">Scope</label>
+                        <textarea name="scope" rows="3" class="form-control-sm-custom" required placeholder="Describe what's included..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-send"></i> Send Proposal</button>
+                </form>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div>
+
+            <!-- AGREEMENT -->
+            <div class="admin-card">
+                <h3><i class="bi bi-pen"></i> Agreement / Terms &amp; Conditions</h3>
+                {% if agreement %}
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--muted);white-space:pre-wrap;max-height:150px;overflow-y:auto;margin-bottom:10px">{{ agreement.terms_text }}</div>
+                {% if agreement.client_approved %}
+                <span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Signed by {{ agreement.client_name_signature }}</span>
+                {% else %}
+                <span style="font-size:12px;color:var(--muted)">Awaiting client signature.</span>
+                {% endif %}
+                {% else %}
+                <form method="post" action="/admin-service/agreement/create">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-3">
+                        <label class="form-label-sm">Agreement Terms &amp; Conditions</label>
+                        <textarea name="terms_text" rows="5" class="form-control-sm-custom" required placeholder="Enter agreement terms and conditions..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-file-check"></i> Create Agreement</button>
+                </form>
+                {% endif %}
+            </div>
+            <!-- PAYMENT -->
+            <div class="admin-card">
+                <h3><i class="bi bi-credit-card"></i> Payment</h3>
+                {% if payment %}
+                <div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value" style="font-weight:700">${{ "%.2f"|format(payment.amount) }}</span></div>
+                <div class="detail-row"><span class="detail-label">Status</span>
+                    <span class="detail-value">
+                        {% if payment.status == 'PAID' %}<span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Paid</span>
+                        {% else %}<span style="background:rgba(245,158,11,.1);color:#b45309;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">Pending</span>{% endif %}
+                    </span>
+                </div>
+
+                {% if payment.proof_url %}
+                <div class="detail-row"><span class="detail-label">Client Proof</span><span class="detail-value"><a href="{{ payment.proof_url }}" target="_blank" style="color:var(--blue)"><i class="bi bi-file-earmark-arrow-down me-1"></i>View Proof</a></span></div>
+                {% endif %}
+                {% if payment.client_approved and payment.status != 'PAID' %}
+                <div class="mt-1 mb-3"><span style="background:rgba(245,158,11,.1);color:#b45309;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px"><i class="bi bi-hourglass-split me-1"></i>Proof submitted — awaiting your approval</span></div>
+                {% endif %}
+
+                {% if payment.status == 'PAID' %}
+                {% if payment.receipt_url %}
+                <div class="detail-row"><span class="detail-label">Receipt</span><span class="detail-value"><a href="{{ payment.receipt_url }}" target="_blank" style="color:var(--blue)">View</a></span></div>
+                {% endif %}
+                {% if payment.receipt_expiry_note %}
+                <div class="detail-row"><span class="detail-label">Expiry Note</span><span class="detail-value" style="font-size:12px;color:var(--muted)">{{ payment.receipt_expiry_note }}</span></div>
+                {% endif %}
+                {% else %}
+                <!-- Approve Payment form -->
+                <hr style="margin:14px 0">
+                <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Approve Payment</p>
+                <form method="post" action="/admin-service/payment/approve">
+                    <input type="hidden" name="payment_id" value="{{ payment.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Receipt URL (optional)</label>
+                        <input type="url" name="receipt_url" class="form-control-sm-custom" placeholder="https://...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">Expiry Note (optional)</label>
+                        <textarea name="receipt_expiry_note" rows="2" class="form-control-sm-custom" placeholder="e.g. This link expires in 30 days..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-sm" style="background:var(--green)"><i class="bi bi-check-circle"></i> Mark as Paid</button>
+                </form>
+                {% endif %}
+
+                {% else %}
+                <!-- Create invoice with payment options -->
+                <form method="post" action="/admin-service/payment/create">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Amount (USD)</label>
+                        <input type="number" name="amount" step="0.01" class="form-control-sm-custom" required placeholder="e.g. 1500">
+                    </div>
+                    <hr style="margin:12px 0">
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Payment Options (all optional)</p>
+                    <div class="mb-2">
+                        <label class="form-label-sm"><i class="bi bi-qr-code me-1"></i>QR Code Image URL</label>
+                        <input type="url" name="qr_url" class="form-control-sm-custom" placeholder="https://...">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label-sm"><i class="bi bi-link-45deg me-1"></i>Payment Link</label>
+                        <input type="url" name="payment_link" class="form-control-sm-custom" placeholder="https://pay.stripe.com/...">
+                    </div>
+                    <hr style="margin:10px 0">
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px"><i class="bi bi-bank me-1"></i>Bank Details</p>
+                    <div class="mb-2">
+                        <label class="form-label-sm">Bank Name</label>
+                        <input type="text" name="bank_name" class="form-control-sm-custom" placeholder="e.g. HDFC Bank">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label-sm">Account Holder Name</label>
+                        <input type="text" name="account_name" class="form-control-sm-custom" placeholder="e.g. Budasai LLC">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label-sm">Account Number</label>
+                        <input type="text" name="account_number" class="form-control-sm-custom" placeholder="e.g. 0012345678">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">IFSC / SWIFT Code</label>
+                        <input type="text" name="ifsc_swift" class="form-control-sm-custom" placeholder="e.g. HDFCINBB">
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-receipt"></i> Create Invoice</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- CLIENT SETTINGS -->
+            <div class="admin-card">
+                <h3><i class="bi bi-sliders"></i> Client Permissions</h3>
+                <form method="post" action="/admin-service/client/settings">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-3 d-flex align-items-start gap-3">
+                        <div style="padding-top:2px">
+                            <input type="checkbox" name="client_can_reject" id="can_reject" style="width:16px;height:16px;cursor:pointer"
+                                {% if service_request.client_can_reject %}checked{% endif %}>
+                        </div>
+                        <div>
+                            <label for="can_reject" style="font-size:14px;font-weight:600;color:var(--text);cursor:pointer">Allow Client to Reject Project</label>
+                            <div style="font-size:12px;color:var(--muted)">Client will see a "Reject Project" button on their dashboard.</div>
+                        </div>
+                    </div>
+                    <div class="mb-3 d-flex align-items-start gap-3">
+                        <div style="padding-top:2px">
+                            <input type="checkbox" name="refund_enabled" id="refund_en" style="width:16px;height:16px;cursor:pointer"
+                                {% if service_request.refund_enabled %}checked{% endif %}
+                                onchange="var s=this.checked?'block':'none';var sf=this.checked?'flex':'none';document.getElementById('refund-amount-wrap').style.display=s;document.getElementById('refund-complete-wrap').style.display=sf">
+                        </div>
+                        <div style="flex:1">
+                            <label for="refund_en" style="font-size:14px;font-weight:600;color:var(--text);cursor:pointer">Enable Refund on Rejection</label>
+                            <div style="font-size:12px;color:var(--muted)">Client will see a refund notice when the project is rejected.</div>
+                            <div id="refund-amount-wrap" style="margin-top:10px;display:{% if service_request.refund_enabled %}block{% else %}none{% endif %}">
+                                <label class="form-label-sm">Refund Amount (USD)</label>
+                                <input type="number" name="refund_amount" step="0.01" min="0" class="form-control-sm-custom"
+                                    placeholder="e.g. 500.00"
+                                    value="{% if service_request.refund_amount %}{{ '%.2f'|format(service_request.refund_amount) }}{% endif %}">
+                            </div>
+                            <div id="refund-complete-wrap" style="margin-top:10px;display:{% if service_request.refund_enabled %}flex{% else %}none{% endif %};align-items:center;gap:10px">
+                                <input type="checkbox" name="refund_completed" id="refund_done" style="width:16px;height:16px;cursor:pointer"
+                                    {% if service_request.refund_completed %}checked{% endif %}>
+                                <label for="refund_done" style="font-size:13px;font-weight:600;color:var(--green);cursor:pointer"><i class="bi bi-check-circle-fill me-1"></i>Mark Refund as Completed</label>
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-floppy"></i> Save Settings</button>
+                </form>
+            </div>
+
+            <!-- PROJECT UPDATES -->
+            <div class="admin-card">
+                <h3><i class="bi bi-activity"></i> Project Updates</h3>
+                {% for u in updates %}
+                <div class="update-item">
+                    <div class="update-dot"></div>
+                    <div>
+                        <div style="font-size:13px;color:var(--text)">{{ u.message }}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:3px">{{ u.created_at[:16].replace('T',' ') }} &nbsp;·&nbsp; {{ u.created_by }}</div>
+                    </div>
+                </div>
+                {% else %}
+                <p style="color:var(--muted);font-size:13px;margin-bottom:12px">No updates yet.</p>
+                {% endfor %}
+
+                <hr style="margin:14px 0">
+                <form method="post" action="/admin-service/project/update">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Add Update</label>
+                        <textarea name="message" rows="3" class="form-control-sm-custom" required placeholder="What progress was made?"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-plus-circle"></i> Post Update</button>
+                </form>
+            </div>
+
+            <!-- DELIVERY -->
+            <div class="admin-card">
+                <h3><i class="bi bi-box-seam"></i> Delivery</h3>
+                {% if delivery %}
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text);margin-bottom:10px">{{ delivery.delivery_note }}</div>
+                {% if delivery.file_url %}
+                <div class="mb-2"><a href="{{ delivery.file_url }}" target="_blank" style="font-size:13px;color:var(--blue)"><i class="bi bi-download me-1"></i>Download File</a></div>
+                {% endif %}
+                {% if delivery.out_of_scope %}
+                <div class="mb-2" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:10px 14px">
+                    <div style="font-size:12px;font-weight:700;color:#b45309;margin-bottom:4px"><i class="bi bi-exclamation-triangle-fill me-1"></i>Flagged as Out of Scope by Client</div>
+                    {% if delivery.out_of_scope_reason %}<div style="font-size:12px;color:#92400e">{{ delivery.out_of_scope_reason }}</div>{% endif %}
+                </div>
+                {% endif %}
+                {% if delivery.client_approved %}
+                <span class="approved-tag"><i class="bi bi-check-circle-fill"></i> Client Approved</span>
+                {% else %}
+                <span style="font-size:12px;color:var(--muted)">Awaiting client approval.</span>
+                {% endif %}
+                {% else %}
+                <form method="post" action="/admin-service/delivery/create">
+                    <input type="hidden" name="request_id" value="{{ service_request.id }}">
+                    <div class="mb-2">
+                        <label class="form-label-sm">Delivery Note</label>
+                        <textarea name="delivery_note" rows="3" class="form-control-sm-custom" required placeholder="Describe what was delivered..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">File URL (optional)</label>
+                        <input type="url" name="file_url" class="form-control-sm-custom" placeholder="https://drive.google.com/...">
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-upload"></i> Submit Delivery</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- CLIENT REVIEW -->
+            {% if review %}
+            <div class="admin-card">
+                <h3><i class="bi bi-star-fill"></i> Client Review</h3>
+                <div style="margin-bottom:10px">
+                    {% for i in range(1,6) %}
+                    <i class="bi bi-star{% if i <= review.star_rating %}-fill{% endif %}" style="color:#f59e0b;font-size:16px"></i>
+                    {% endfor %}
+                    <span style="font-size:13px;color:var(--muted);margin-left:6px">{{ review.star_rating }}/5 &nbsp;&middot;&nbsp; {{ review.client_name }} &nbsp;&middot;&nbsp; {{ review.service_type }}</span>
+                </div>
+                <div style="font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;font-style:italic">&ldquo;{{ review.remark }}&rdquo;</div>
+                {% if review.admin_reply %}
+                <div style="font-size:13px;background:rgba(60,131,246,.05);border:1px solid rgba(60,131,246,.15);border-radius:8px;padding:10px 14px">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:4px"><i class="bi bi-reply-fill me-1"></i>Your Reply</div>
+                    {{ review.admin_reply }}
+                </div>
+                <hr style="margin:14px 0">
+                <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Edit Reply</p>
+                {% else %}
+                <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px">Reply to Review</p>
+                {% endif %}
+                <form method="post" action="/admin-service/review/reply">
+                    <input type="hidden" name="review_id" value="{{ review.id }}">
+                    <div class="mb-2">
+                        <textarea name="admin_reply" rows="3" class="form-control-sm-custom" required placeholder="Write your reply...">{% if review.admin_reply %}{{ review.admin_reply }}{% endif %}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-sm"><i class="bi bi-reply"></i> Save Reply</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- AUDIT LOG -->
+            {% if audit_logs %}
+            <div class="admin-card">
+                <h3><i class="bi bi-journal-text"></i> Audit Trail</h3>
+                {% for log in audit_logs[:20] %}
+                <div class="audit-row">
+                    <span class="audit-action {% if log.action_type == 'CREATE' %}audit-create{% else %}audit-update{% endif %}">{{ log.action_type }}</span>
+                    <div style="flex:1">
+                        <div style="color:var(--text)">{{ log.entity_type }}</div>
+                        <div style="color:var(--muted)">{{ log.timestamp[:16].replace('T',' ') }} &nbsp;·&nbsp; {{ log.changed_by }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+<script>
+function pageRefresh() {
+    const icon = document.getElementById('admin-refresh-icon');
+    icon.style.transition = 'transform 0.6s';
+    icon.style.transform = 'rotate(360deg)';
+    setTimeout(() => { window.location.reload(); }, 300);
+}
+</script>
+{% endblock %}

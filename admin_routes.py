@@ -81,7 +81,7 @@ async def admin_login(
         key="admin_token",
         value=token,
         httponly=True,
-        max_age=60*60*8
+        max_age=60*60*24*30
     )
 
     return response
@@ -266,6 +266,43 @@ async def admin_dashboard(
     except Exception as e:
         print(f"❌ Error fetching billing records: {str(e)}")
         billing_records = []
+
+    try:
+        inquiries_res = (
+            supabase
+            .table("service_inquiries")
+            .select("*")
+            .order("created_at", desc=True)
+            .limit(150)
+            .execute()
+        )
+        service_inquiries = inquiries_res.data if inquiries_res.data else []
+    except Exception as e:
+        print(f"[WARN] service_inquiries unavailable, falling back to leads: {str(e)}")
+        try:
+            leads_res = (
+                supabase
+                .table("leads")
+                .select("*")
+                .order("created_at", desc=True)
+                .limit(150)
+                .execute()
+            )
+            service_inquiries = []
+            for lead in (leads_res.data or []):
+                service_inquiries.append({
+                    "name": lead.get("name") or "-",
+                    "email": lead.get("email") or "-",
+                    "company": lead.get("business_type") or "-",
+                    "service_needed": lead.get("business_type") or "General support",
+                    "message": lead.get("message") or "",
+                    "source": "legacy_leads",
+                    "status": "new",
+                    "created_at": lead.get("created_at") or "-",
+                })
+        except Exception as fallback_error:
+            print(f"[ERROR] Error fetching fallback leads: {str(fallback_error)}")
+            service_inquiries = []
     
     ctx = await get_price_context(request)
     status = request.query_params.get("status")
@@ -283,212 +320,13 @@ async def admin_dashboard(
             "paid_plans": paid_plans,
             "user_profiles": user_profiles,
             "billing_records": billing_records,
+            "service_inquiries": service_inquiries,
             "free_pdf_filename": free_pdf_filename,
             "admin_status": status,
             "admin_message": message,
             **ctx
         }
     )
-
-
-@router.get("/admin/workflows", response_class=HTMLResponse)
-async def admin_workflow_builder(request: Request):
-    try:
-        check_auth(request)
-    except HTTPException:
-        return RedirectResponse(url="/admin/login", status_code=302)
-
-    return RedirectResponse(url="/admin/dashboard", status_code=302)
-
-
-@router.post("/admin/workflow/save")
-async def save_admin_workflow(request: Request, auth=Depends(check_auth)):
-    try:
-        payload = await request.json()
-    except Exception:
-        return JSONResponse(status_code=400, content={"success": False, "error": "Invalid JSON payload"})
-
-    tool = (payload.get("tool") or "").strip()
-    tab = (payload.get("tab") or "").strip()
-    if not tool or not tab:
-        return JSONResponse(status_code=400, content={"success": False, "error": "tool and tab are required"})
-
-    try:
-        workflow_row = {
-            "tool": tool,
-            "tab": tab,
-            "difficulty": payload.get("difficulty") or "Beginner",
-            "eyebrow_text": payload.get("eyebrow_text") or "",
-            "eyebrow_color": payload.get("eyebrow_color") or "#ef4444",
-            "panel_title": payload.get("panel_title") or "",
-            "description": payload.get("description") or "",
-            "stat_pills": payload.get("stat_pills") or [],
-            "tool_chips": payload.get("tool_chips") or [],
-            "result_summary": payload.get("result_summary") or [],
-            "updated_at": datetime.now().isoformat(),
-        }
-
-        existing = (
-            supabase
-            .table("premium_workflows")
-            .select("id")
-            .eq("tool", tool)
-            .eq("tab", tab)
-            .limit(1)
-            .execute()
-        )
-        existing_rows = existing.data or []
-
-        if existing_rows:
-            workflow_id = existing_rows[0]["id"]
-            supabase.table("premium_workflows").update(workflow_row).eq("id", workflow_id).execute()
-        else:
-            inserted = supabase.table("premium_workflows").insert(workflow_row).execute()
-            workflow_id = (inserted.data or [{}])[0].get("id")
-
-        if not workflow_id:
-            return JSONResponse(status_code=500, content={"success": False, "error": "Unable to create workflow row"})
-
-        supabase.table("premium_workflow_steps").delete().eq("workflow_id", workflow_id).execute()
-        supabase.table("premium_workflow_results").delete().eq("workflow_id", workflow_id).execute()
-
-        steps_to_insert = []
-        for phase_index, phase in enumerate(payload.get("phases") or [], start=1):
-            phase_name = phase.get("phase_name") or f"Phase {phase_index}"
-            for step_index, step in enumerate(phase.get("steps") or [], start=1):
-                steps_to_insert.append({
-                    "workflow_id": workflow_id,
-                    "phase_number": phase_index,
-                    "phase_name": phase_name,
-                    "step_number": step_index,
-                    "title": step.get("title") or "",
-                    "tools_used": step.get("tools_used") or "",
-                    "badge_color": step.get("badge_color") or None,
-                    "step_num_color": step.get("step_num_color") or None,
-                    "time_estimate": step.get("time_estimate") or "",
-                    "description": step.get("description") or "",
-                    "prompt": step.get("prompt") or "",
-                    "expected_output": step.get("expected_output") or "",
-                    "pro_tip": step.get("pro_tip") or "",
-                })
-
-        if steps_to_insert:
-            supabase.table("premium_workflow_steps").insert(steps_to_insert).execute()
-
-        results_to_insert = []
-        for stat_number, stat in enumerate(payload.get("result_summary") or [], start=1):
-            results_to_insert.append({
-                "workflow_id": workflow_id,
-                "stat_number": stat_number,
-                "value": stat.get("value") or "",
-                "label": stat.get("label") or "",
-                "color": stat.get("color") or "#ffffff",
-            })
-        if results_to_insert:
-            supabase.table("premium_workflow_results").insert(results_to_insert).execute()
-
-        return {"success": True, "workflow_id": workflow_id}
-    except Exception as e:
-        print(f"❌ Error saving admin workflow: {str(e)}")
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
-
-
-@router.get("/admin/workflow/load")
-async def load_admin_workflow(tool: str = "", tab: str = "", auth=Depends(check_auth)):
-    tool = (tool or "").strip()
-    tab = (tab or "").strip()
-    if not tool or not tab:
-        return JSONResponse(status_code=400, content={"success": False, "error": "tool and tab are required"})
-
-    try:
-        workflow_result = (
-            supabase
-            .table("premium_workflows")
-            .select("*")
-            .eq("tool", tool)
-            .eq("tab", tab)
-            .limit(1)
-            .execute()
-        )
-        workflow_rows = workflow_result.data or []
-        if not workflow_rows:
-            return {"success": True, "workflow": None}
-
-        workflow = workflow_rows[0]
-        workflow_id = workflow["id"]
-
-        steps_result = (
-            supabase
-            .table("premium_workflow_steps")
-            .select("*")
-            .eq("workflow_id", workflow_id)
-            .order("phase_number")
-            .order("step_number")
-            .execute()
-        )
-        steps_rows = steps_result.data or []
-
-        phases_map = {}
-        for row in steps_rows:
-            phase_number = row.get("phase_number")
-            if phase_number not in phases_map:
-                phases_map[phase_number] = {
-                    "phase_name": row.get("phase_name") or "",
-                    "steps": [],
-                }
-            phases_map[phase_number]["steps"].append({
-                "title": row.get("title") or "",
-                "tools_used": row.get("tools_used") or "",
-                "badge_color": row.get("badge_color") or "",
-                "step_num_color": row.get("step_num_color") or "",
-                "time_estimate": row.get("time_estimate") or "",
-                "description": row.get("description") or "",
-                "prompt": row.get("prompt") or "",
-                "expected_output": row.get("expected_output") or "",
-                "pro_tip": row.get("pro_tip") or "",
-            })
-        phases = [phases_map[k] for k in sorted(phases_map.keys())]
-
-        results_result = (
-            supabase
-            .table("premium_workflow_results")
-            .select("*")
-            .eq("workflow_id", workflow_id)
-            .order("stat_number")
-            .execute()
-        )
-        results_rows = results_result.data or []
-        result_summary = [
-            {
-                "value": row.get("value") or "",
-                "label": row.get("label") or "",
-                "color": row.get("color") or "#ffffff",
-            }
-            for row in results_rows
-        ]
-
-        return {
-            "success": True,
-            "workflow": {
-                "id": workflow_id,
-                "tool": workflow.get("tool") or "",
-                "tab": workflow.get("tab") or "",
-                "difficulty": workflow.get("difficulty") or "Beginner",
-                "eyebrow_text": workflow.get("eyebrow_text") or "",
-                "eyebrow_color": workflow.get("eyebrow_color") or "#ef4444",
-                "panel_title": workflow.get("panel_title") or "",
-                "description": workflow.get("description") or "",
-                "stat_pills": workflow.get("stat_pills") or [],
-                "tool_chips": workflow.get("tool_chips") or [],
-                "result_summary": result_summary if result_summary else (workflow.get("result_summary") or []),
-                "phases": phases,
-            },
-        }
-    except Exception as e:
-        print(f"❌ Error loading admin workflow: {str(e)}")
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
 
 
 @router.get("/admin/api/pricing-plan/{plan_id}")
@@ -784,6 +622,45 @@ async def update_ai_tool(
 # AI TOOLS INFO ROUTES (Details, Use Cases, FAQs)
 # ════════════════════════════════════════════════════════════════
 
+def _coerce_benchmark_value(value):
+    if value is None:
+        return None
+    raw = str(value).strip()
+    if not raw:
+        return None
+    try:
+        return round(float(raw), 2)
+    except (TypeError, ValueError):
+        return raw
+
+
+
+def _parse_benchmarks_from_form(**form_data) -> dict:
+    """Parse benchmark data from a single flexible text field or legacy individual fields."""
+    benchmarks = {}
+    raw_text = str(form_data.get("benchmarks_json") or "").strip()
+
+    if raw_text:
+        try:
+            parsed = json.loads(raw_text)
+            if isinstance(parsed, dict):
+                for name, value in parsed.items():
+                    key = str(name).strip()
+                    coerced = _coerce_benchmark_value(value)
+                    if key and coerced is not None:
+                        benchmarks[key] = coerced
+        except json.JSONDecodeError:
+            for line in raw_text.splitlines():
+                if ':' not in line:
+                    continue
+                name, value = line.split(':', 1)
+                key = name.strip()
+                coerced = _coerce_benchmark_value(value)
+                if key and coerced is not None:
+                    benchmarks[key] = coerced
+
+    return benchmarks
+
 @router.post("/admin/aitool/details/save")
 async def save_ai_tool_details(
     request: Request,
@@ -791,11 +668,7 @@ async def save_ai_tool_details(
     tagline: str = Form(default=""),
     company: str = Form(default=""),
     founded: str = Form(default=""),
-    mmlu_score: str = Form(default=""),
-    humaneval_score: str = Form(default=""),
-    gsm8k_score: str = Form(default=""),
-    hellaswag_score: str = Form(default=""),
-    truthfulqa_score: str = Form(default=""),
+    benchmarks_json: str = Form(default=""),
     headquarters: str = Form(default=""),
     website: str = Form(default=""),
     founders: str = Form(default=""),
@@ -819,16 +692,14 @@ async def save_ai_tool_details(
             if tier.strip() or value.strip():
                 pricing.append({"tier": tier.strip(), "value": value.strip()})
         
+        benchmarks = _parse_benchmarks_from_form(benchmarks_json=benchmarks_json)
+        
         payload = {
             "ai_tool_id": ai_tool_id,
             "tagline": tagline,
             "company": company,
             "founded": founded,
-            "mmlu_score": mmlu_score,
-            "humaneval_score": humaneval_score,
-            "gsm8k_score": gsm8k_score,
-            "hellaswag_score": hellaswag_score,
-            "truthfulqa_score": truthfulqa_score,
+            "benchmarks": benchmarks,
             "headquarters": headquarters,
             "website": website,
             "founders": founders,
@@ -994,11 +865,7 @@ async def update_ai_tool_details(
     tagline: str = Form(default=""),
     company: str = Form(default=""),
     founded: str = Form(default=""),
-    mmlu_score: str = Form(default=""),
-    humaneval_score: str = Form(default=""),
-    gsm8k_score: str = Form(default=""),
-    hellaswag_score: str = Form(default=""),
-    truthfulqa_score: str = Form(default=""),
+    benchmarks_json: str = Form(default=""),
     headquarters: str = Form(default=""),
     website: str = Form(default=""),
     founders: str = Form(default=""),
@@ -1022,15 +889,13 @@ async def update_ai_tool_details(
             if tier.strip() or value.strip():
                 pricing.append({"tier": tier.strip(), "value": value.strip()})
         
+        benchmarks = _parse_benchmarks_from_form(benchmarks_json=benchmarks_json)
+        
         payload = {
             "tagline": tagline,
             "company": company,
             "founded": founded,
-            "mmlu_score": mmlu_score,
-            "humaneval_score": humaneval_score,
-            "gsm8k_score": gsm8k_score,
-            "hellaswag_score": hellaswag_score,
-            "truthfulqa_score": truthfulqa_score,
+            "benchmarks": benchmarks,
             "headquarters": headquarters,
             "website": website,
             "founders": founders,
