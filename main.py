@@ -11,84 +11,46 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
-print("[MAIN] Starting application initialization...")
-print(f"[MAIN] Python: {sys.version}")
-print("[MAIN] FastAPI: importing...")
-
-# Import routers with error handling
+# Import routers
 try:
-    print("[MAIN] Importing routes.pages...")
     from routes.pages import router as pages_router
-    print("[OK] routes.pages imported successfully")
 except Exception as e:
     print(f"[ERROR] Failed to import routes.pages: {e}")
     traceback.print_exc()
     sys.exit(1)
 
 try:
-    print("[MAIN] Importing admin_routes...")
     from admin_routes import router as admin_router
-    print("[OK] admin_routes imported successfully")
 except Exception as e:
     print(f"[ERROR] Failed to import admin_routes: {e}")
     traceback.print_exc()
     sys.exit(1)
 
 try:
-    print("[MAIN] Importing routes.client_requests...")
     from routes.client_requests import router as client_requests_router
-    print("[OK] routes.client_requests imported successfully")
 except Exception as e:
     print(f"[ERROR] Failed to import routes.client_requests: {e}")
     traceback.print_exc()
     sys.exit(1)
 
 try:
-    print("[MAIN] Importing routes.admin_service...")
     from routes.admin_service import router as admin_service_router
-    print("[OK] routes.admin_service imported successfully")
 except Exception as e:
     print(f"[ERROR] Failed to import routes.admin_service: {e}")
     traceback.print_exc()
     sys.exit(1)
 
-print("[MAIN] Creating FastAPI app...")
-
 # Startup and shutdown events
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    print("\n" + "="*60)
-    print("[STARTUP] Starting BudasAI application...")
-    print("="*60)
-    
     try:
-        print(f"[STARTUP] Environment: {'Railway' if os.getenv('RAILWAY_ENVIRONMENT') else 'Local'}")
-        
-        # Test currency loading
-        try:
-            print("[STARTUP] Loading currency rates...")
-            from utils.currency import load_currency_rates
-            rates = await load_currency_rates()
-            print(f"[OK] Currency rates loaded: {list(rates.keys())}")
-        except Exception as e:
-            print(f"[WARN] Currency loading failed (will use defaults): {e}")
-        
-        print("[OK] Startup complete. Application ready to accept requests.")
-        print("="*60 + "\n")
+        from utils.currency import load_currency_rates
+        await load_currency_rates()
     except Exception as e:
-        print(f"[ERROR] STARTUP FAILED: {e}")
-        traceback.print_exc()
-        raise
-    
+        print(f"[WARN] Currency loading failed (will use defaults): {e}")
     yield
-    
-    # Shutdown
-    print("\n" + "="*60)
-    print("[SHUTDOWN] Shutting down BudasAI application...")
-    print("="*60)
 
-print("[MAIN] Creating app with lifespan...")
 app = FastAPI(lifespan=lifespan)
 _error_templates = Jinja2Templates(directory="templates")
 REQUEST_LOG_ENABLED = os.getenv("ENABLE_REQUEST_LOGS", "false").strip().lower() == "true"
@@ -202,7 +164,6 @@ async def favicon():
     return Response(status_code=204)
 
 # CORS middleware
-print("[MAIN] Adding CORS middleware...")
 cors_origins = _parse_csv_env("CORS_ALLOW_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
 app.add_middleware(
     CORSMiddleware,
@@ -213,7 +174,6 @@ app.add_middleware(
 )
 
 # Trusted hosts middleware
-print("[MAIN] Adding TrustedHost middleware...")
 enforce_trusted_hosts = os.getenv("ENFORCE_TRUSTED_HOSTS", "false").strip().lower() == "true"
 if enforce_trusted_hosts:
     railway_domain = (os.getenv("RAILWAY_PUBLIC_DOMAIN") or "").strip()
@@ -224,57 +184,21 @@ if enforce_trusted_hosts:
     trusted_hosts = _parse_csv_env("TRUSTED_HOSTS", default_trusted_hosts)
     if railway_domain and railway_domain not in trusted_hosts:
         trusted_hosts.append(railway_domain)
-    print(f"[MAIN] TrustedHost enabled with: {trusted_hosts}")
     app.add_middleware(
         TrustedHostMiddleware,
         allowed_hosts=trusted_hosts
     )
-else:
-    print("[MAIN] TrustedHost disabled (set ENFORCE_TRUSTED_HOSTS=true to enable)")
 
 # Static files
-print("[MAIN] Mounting static files...")
 if os.path.isdir("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
-    print("[OK] Static files mounted")
-else:
-    print("[WARN] static/ directory not found")
 
 # Routers
-print("[MAIN] Including routers...")
-try:
-    app.include_router(pages_router)
-    print("[OK] pages_router included")
-except Exception as e:
-    print(f"[ERROR] Failed to include pages_router: {e}")
-    traceback.print_exc()
-
-try:
-    app.include_router(admin_router)
-    print("[OK] admin_router included")
-except Exception as e:
-    print(f"[ERROR] Failed to include admin_router: {e}")
-    traceback.print_exc()
-
-try:
-    app.include_router(client_requests_router)
-    print("[OK] client_requests_router included")
-except Exception as e:
-    print(f"[ERROR] Failed to include client_requests_router: {e}")
-    traceback.print_exc()
-
-try:
-    app.include_router(admin_service_router)
-    print("[OK] admin_service_router included")
-except Exception as e:
-    print(f"[ERROR] Failed to include admin_service_router: {e}")
-    traceback.print_exc()
-
-print("\n[OK] Application initialization complete!")
-print("[MAIN] Waiting for Uvicorn to start server...\n")
+app.include_router(pages_router)
+app.include_router(admin_router)
+app.include_router(client_requests_router)
+app.include_router(admin_service_router)
 
 if __name__ == "__main__":
-    # Use PORT env variable if set by Railway, otherwise default to 8000
     port = int(os.environ.get("PORT", 8000))
-    print(f"[STARTUP] Starting Uvicorn server on http://0.0.0.0:{port}")
     uvicorn.run("main:app", host="0.0.0.0", port=port, log_level="info")

@@ -1,154 +1,329 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
-{% block title %}Operations Support Stories{% endblock %}
-
+{% block title %}Client Stories — Real Results from Real Businesses | BudasAI{% endblock %}
 
 {% block content %}
 
-<!-- Header -->
-<div class="container text-center mt-5 pt-5">
-    <h1 class="reveal">Operations Support Stories Across Industries</h1>
-    <div class="subhead reveal reveal-delay-1">
-        Real businesses, real bottlenecks, and practical human-plus-AI support.
-    </div>
-</div>
+<style>
+/* ── Stories Page ──────────────────────────────────────────────── */
+.stories-page { background: #f8fafc; min-height: 80vh; }
 
-<!-- Filters -->
-<div class="container text-center mt-4 reveal reveal-delay-2">
-    <div class="filters d-flex justify-content-center flex-wrap gap-3">
+/* Hero */
+.stories-hero { padding: 80px 0 36px; }
+.stories-label {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #eff6ff; color: #2563eb;
+    padding: 6px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; letter-spacing: .4px;
+    margin-bottom: 18px;
+}
+.stories-heading {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800; color: #0f172a; line-height: 1.2;
+    margin-bottom: 14px;
+}
+.stories-subhead { color: #64748b; font-size: 16px; max-width: 540px; margin: 0 auto; }
 
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="real estate">Real Estate</button>
-        <button class="filter-btn" data-filter="marketing">Marketing</button>
-        <button class="filter-btn" data-filter="hr">HR</button>
-        <button class="filter-btn" data-filter="finance">Finance</button>
-        <button class="filter-btn" data-filter="operations">Operations</button>
+/* Filter tabs */
+.sf-wrap {
+    background: #fff; border-bottom: 1px solid #e2e8f0;
+    padding: 18px 0 16px; position: sticky; top: 68px; z-index: 100;
+}
+.sf-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 500;
+    background: #f1f5f9; color: #64748b;
+    border: 1.5px solid transparent; cursor: pointer;
+    transition: all .22s ease; white-space: nowrap;
+}
+.sf-btn:hover { background: #e8f0fe; color: #2563eb; border-color: #bfdbfe; }
+.sf-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+.sf-btn i { font-size: 13px; }
 
-    </div>
-</div>
+/* Story card */
+.sc-card {
+    background: #fff; border-radius: 20px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(15,23,42,.06); border: 1px solid #e2e8f0;
+    height: 100%; display: flex; flex-direction: column;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+.sc-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(15,23,42,.1); }
+.sc-accent { height: 4px; background: var(--cat-color, #2563eb); }
+.sc-body { padding: 24px; display: flex; flex-direction: column; flex: 1; }
 
+/* Badge */
+.sc-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--cat-bg, #eff6ff); color: var(--cat-color, #2563eb);
+    border: 1px solid var(--cat-border, #bfdbfe); margin-bottom: 16px;
+}
+.sc-badge i { font-size: 12px; }
 
-<div class="container mt-5">
-    <div class="row g-4">
+/* Title */
+.sc-title { font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 0; }
 
-        {% for story in stories %}
-        <div class="col-lg-6 col-md-12 story-card-wrapper d-flex" data-category="{{ story.category|lower }}">
+/* Section labels */
+.sc-section-label { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 6px; }
+.sc-section-label.lbl-problem  { color: #ef4444; }
+.sc-section-label.lbl-approach { color: var(--cat-color, #2563eb); }
+.sc-section-label.lbl-results  { color: #059669; }
 
-            <div class="story-card reveal reveal-delay-2">
-                <img src="{{ story.img_url }}" class="img-fluid card-img-top">
+.sc-text { font-size: 13.5px; color: #64748b; line-height: 1.6; margin-bottom: 0; }
 
-                <div class="p-4">
+/* Results list */
+.sc-results { list-style: none; padding: 0; margin: 0; }
+.sc-results li { font-size: 13px; color: #475569; padding: 3px 0 3px 20px; position: relative; }
+.sc-results li::before { content: "✓"; position: absolute; left: 0; color: #059669; font-weight: 700; }
 
-                    <span class="category-badge">
-                        {{ story.category }}
-                    </span>
+.sc-divider { border-color: #f1f5f9; margin: 16px 0; }
 
-                    <h4 class="mt-3">
-                        {{ story.title }}
-                    </h4>
+/* Before / After */
+.sc-before, .sc-after { border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.55; color: #475569; height: 100%; }
+.sc-before { background: #fef2f2; border-left: 3px solid #ef4444; }
+.sc-after  { background: #f0fdf4; border-left: 3px solid #10b981; }
+.sc-ba-label { display: block; font-weight: 700; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
+.sc-before .sc-ba-label { color: #ef4444; }
+.sc-after  .sc-ba-label { color: #10b981; }
 
-                    <div class="row mt-4 g-3">
-                        <div class="col-md-4">
-                            <h6 class="text-danger">Problem</h6>
-                            <p class="story-text">
-                                {{ story.problem }}
-                            </p>
-                        </div>
+/* CTA link */
+.sc-cta {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+    color: var(--cat-color, #2563eb); text-decoration: none; transition: gap .2s ease;
+}
+.sc-cta:hover { gap: 10px; color: var(--cat-color, #2563eb); }
 
-                        <div class="col-md-4">
-                            <h6 class="text-primary">Support Approach</h6>
-                            <p class="story-text">
-                                {{ story.solution }}
-                            </p>
-                        </div>
+/* Hidden filter */
+.story-item.hidden { display: none !important; }
 
-                        <div class="col-md-4">
-                            <h6 class="text-success">Results</h6>
-                            <ul class="custom-check-list">
-                                {% if story.results %}
-                                {% if story.results is mapping %}
-                                {% for key, value in story.results.items() %}
-                                <li>{{ value }}</li>
-                                {% endfor %}
-                                {% else %}
-                                {% for value in story.results %}
-                                <li>{{ value }}</li>
-                                {% endfor %}
-                                {% endif %}
-                                {% endif %}
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="row mt-4 g-3">
-                        <div class="col-md-6 d-flex">
-                            <div class="before-box h-100 w-100">
-                                <h6 class="before-title">Before</h6>
-                                <p class="story-text">
-                                    {{ story.before_text }}
-                                </p>
-                            </div>
-                        </div>
+/* Empty state */
+.stories-empty { display: none; text-align: center; padding: 60px 20px; color: #94a3b8; }
+.stories-empty.visible { display: block; }
 
-                        <div class="col-md-6 d-flex">
-                            <div class="after-box h-100 w-100">
-                                <h6 class="after-title">After</h6>
-                                <p class="story-text">
-                                    {{ story.after_text }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+/* Stats strip */
+.stories-stats { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; padding: 28px 0 0; }
+.stories-stat-item { text-align: center; }
+.stories-stat-num { font-size: 28px; font-weight: 800; color: #0f172a; }
+.stories-stat-label { font-size: 12px; color: #94a3b8; font-weight: 500; margin-top: 2px; }
 
-                    <hr class="my-4">
+/* Bottom CTA banner */
+.stories-cta-banner {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    border-radius: 20px; padding: 48px 36px; color: #fff; margin: 60px 0 40px;
+}
+.stories-cta-banner h2 { font-weight: 800; font-size: 26px; margin-bottom: 10px; }
+.stories-cta-banner p { color: rgba(255,255,255,.8); font-size: 15px; max-width: 480px; margin: 0 auto 24px; }
+.btn-cta-white {
+    background: #fff; color: #2563eb; font-weight: 600;
+    padding: 12px 28px; border-radius: 10px; border: none; font-size: 14px;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.btn-cta-white:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.15); color: #2563eb; }
+.btn-cta-outline {
+    background: transparent; color: #fff; font-weight: 600;
+    padding: 11px 26px; border-radius: 10px; border: 2px solid rgba(255,255,255,.4); font-size: 14px;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all .2s ease;
+}
+.btn-cta-outline:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.7); color: #fff; }
+</style>
 
-                    <div class="text-center">
-                        <h5>{{ story.cta_text }}</h5>
-                        <button class="button-fill-square mt-3">
-                            <a href="/premium" class="button-fill-square mt-3" style="text-decoration: none;">
-                                Request Similar Support
-                                <i class="bi bi-arrow-right-short"></i>
-                            </a>
-                            <!-- Get Personalized AI Audit
-                            <i class="bi bi-arrow-right-short"></i> -->
-                        </button>
+{% set cat_map = {
+    "website development": {"icon": "bi-globe2",          "color": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"},
+    "website maintenance": {"icon": "bi-tools",           "color": "#7c3aed", "bg": "#f5f3ff", "border": "#ddd6fe"},
+    "seo & wordpress":     {"icon": "bi-graph-up-arrow",  "color": "#059669", "bg": "#ecfdf5", "border": "#a7f3d0"},
+    "invoice & quotes":    {"icon": "bi-receipt-cutoff",  "color": "#d97706", "bg": "#fffbeb", "border": "#fcd34d"},
+    "bookkeeping":         {"icon": "bi-journal-check",   "color": "#dc2626", "bg": "#fef2f2", "border": "#fca5a5"},
+    "data services":       {"icon": "bi-database-check",  "color": "#0891b2", "bg": "#ecfeff", "border": "#a5f3fc"}
+} %}
 
-                    </div>
+<div class="stories-page">
 
+    <!-- Hero -->
+    <section class="stories-hero text-center">
+        <div class="container">
+            <span class="stories-label reveal"><i class="bi bi-stars"></i> Client Stories</span>
+            <h1 class="stories-heading reveal reveal-delay-1">Real Work. Measurable Results.</h1>
+            <p class="stories-subhead reveal reveal-delay-2">
+                One story per service — see how we helped real businesses save time, recover money, and grow.
+            </p>
+            <div class="stories-stats reveal reveal-delay-3">
+                <div class="stories-stat-item">
+                    <div class="stories-stat-num">6</div>
+                    <div class="stories-stat-label">Services Covered</div>
+                </div>
+                <div class="stories-stat-item">
+                    <div class="stories-stat-num">100%</div>
+                    <div class="stories-stat-label">Real Client Outcomes</div>
+                </div>
+                <div class="stories-stat-item">
+                    <div class="stories-stat-num">£4,200+</div>
+                    <div class="stories-stat-label">Revenue Recovered</div>
+                </div>
+                <div class="stories-stat-item">
+                    <div class="stories-stat-num">220%</div>
+                    <div class="stories-stat-label">Best Traffic Growth</div>
                 </div>
             </div>
         </div>
-        {% endfor %}
+    </section>
+
+    <!-- Filter tabs -->
+    <div class="sf-wrap">
+        <div class="container">
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <button class="sf-btn active" data-filter="all">
+                    <i class="bi bi-grid-3x3-gap-fill"></i> All Services
+                </button>
+                {% for key, s in cat_map.items() %}
+                <button class="sf-btn" data-filter="{{ key }}">
+                    <i class="bi {{ s.icon }}"></i>
+                    {{ key|title|replace("And", "and")|replace("Seo", "SEO") }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Stories grid -->
+    <div class="container py-5">
+        <div class="row g-4" id="stories-grid">
+
+            {% if stories %}
+                {% for story in stories %}
+                {% set cat_key = story.category|lower %}
+                {% if cat_key in cat_map %}{% set s = cat_map[cat_key] %}{% else %}{% set s = {"icon": "bi-briefcase", "color": "#2563eb", "bg": "#eff6ff", "border": "#bfdbfe"} %}{% endif %}
+                <div class="col-12 col-lg-6 story-item" data-category="{{ cat_key }}">
+                    <div class="sc-card" style="--cat-color: {{ s['color'] }}; --cat-bg: {{ s['bg'] }}; --cat-border: {{ s['border'] }};">
+                        <div class="sc-accent"></div>
+                        <div class="sc-body">
+
+                            <div>
+                                <span class="sc-badge">
+                                    <i class="bi {{ s['icon'] }}"></i>{{ story.category }}
+                                </span>
+                            </div>
+
+                            <h3 class="sc-title mb-3">{{ story.title }}</h3>
+                            <hr class="sc-divider">
+
+                            <!-- Problem / Approach / Results -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <div class="sc-section-label lbl-problem">
+                                        <i class="bi bi-exclamation-circle-fill me-1"></i>Problem
+                                    </div>
+                                    <p class="sc-text">{{ story.problem }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="sc-section-label lbl-approach">
+                                        <i class="bi bi-lightning-fill me-1"></i>Approach
+                                    </div>
+                                    <p class="sc-text">{{ story.solution }}</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="sc-section-label lbl-results">
+                                        <i class="bi bi-graph-up me-1"></i>Results
+                                    </div>
+                                    <ul class="sc-results">
+                                        {% if story.results %}
+                                            {% if story.results is mapping %}
+                                                {% for k, v in story.results.items() %}<li>{{ v }}</li>{% endfor %}
+                                            {% else %}
+                                                {% for v in story.results %}<li>{{ v }}</li>{% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Before / After -->
+                            <div class="row g-2 mb-4">
+                                <div class="col-md-6">
+                                    <div class="sc-before">
+                                        <span class="sc-ba-label">
+                                            <i class="bi bi-x-circle-fill me-1"></i>Before
+                                        </span>
+                                        {{ story.before_text }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="sc-after">
+                                        <span class="sc-ba-label">
+                                            <i class="bi bi-check-circle-fill me-1"></i>After
+                                        </span>
+                                        {{ story.after_text }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CTA row -->
+                            <div class="mt-auto pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <span style="font-size:13px;color:#94a3b8;font-style:italic;">{{ story.cta_text }}</span>
+                                <a href="/contact" class="sc-cta">
+                                    Get Similar Results <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">No stories available yet. Check back soon.</p>
+                </div>
+            {% endif %}
+
+        </div>
+
+        <div class="stories-empty" id="stories-empty">
+            <i class="bi bi-search" style="font-size:36px;"></i>
+            <p class="mt-3 mb-0">No stories found for this category.</p>
+        </div>
+
+        <!-- Bottom CTA banner -->
+        <div class="stories-cta-banner text-center reveal">
+            <h2>Looking for Help With Your Business?</h2>
+            <p>Whether it's a website, clean books, better SEO, or a verified database — we scope the work and get it done.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="/contact" class="btn-cta-white">
+                    <i class="bi bi-chat-dots-fill"></i> Book a Free Call
+                </a>
+                <a href="/services" class="btn-cta-outline">
+                    <i class="bi bi-grid-3x3-gap-fill"></i> View All Services
+                </a>
+            </div>
+        </div>
 
     </div>
 </div>
 
-<br><br>
+<script>
+(function () {
+    var btns  = document.querySelectorAll('.sf-btn');
+    var items = document.querySelectorAll('.story-item');
+    var empty = document.getElementById('stories-empty');
 
+    btns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            btns.forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
 
-<div class="download-card text-center reveal zoom reveal-delay-2">
+            var filter = btn.dataset.filter;
+            var visible = 0;
 
-        <i class="bi bi-download download-icon"></i>
+            items.forEach(function(item) {
+                var match = filter === 'all' || item.dataset.category === filter;
+                item.classList.toggle('hidden', !match);
+                if (match) visible++;
+            });
 
-        <h2>Need Help With Similar Work?</h2>
-
-        <p class="card-content">
-            If your team is buried in repetitive operations, lead cleanup, or content editing, we can help scope the right support setup.
-        </p>
-
-        <form class="download-form">
-            <!-- <input type="email" name="email" placeholder="Enter your email  " required> -->
-            <button type="submit" class="button-fill-square">
-                <a href="/premium" style="text-decoration: none; color: inherit;">Book a Call</a>
-            </button>
-        </form>
-
-    </div>
-
-<div class="card-link text-center mt-4">
-    <a href="/products">
-        Explore Support Services
-        <i class="bi bi-arrow-right-short"></i>
-    </a>
-</div>
+            if (empty) empty.classList.toggle('visible', visible === 0);
+        });
+    });
+}());
+</script>
 
 {% endblock %}

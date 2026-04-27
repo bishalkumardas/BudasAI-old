@@ -329,77 +329,6 @@ async def admin_dashboard(
     )
 
 
-@router.get("/admin/api/pricing-plan/{plan_id}")
-async def get_pricing_plan(plan_id: str, auth=Depends(check_auth)):
-    try:
-        result = (
-            supabase
-            .table("pricing_plans")
-            .select("*")
-            .eq("id", plan_id)
-            .limit(1)
-            .execute()
-        )
-        rows = result.data or []
-        return {"success": len(rows) > 0, "plan": rows[0] if rows else None}
-    except Exception as e:
-        print(f"❌ Error loading pricing plan {plan_id}: {str(e)}")
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
-
-
-@router.post("/admin/api/pricing-plan/update")
-async def update_pricing_plan(request: Request, auth=Depends(check_auth)):
-    try:
-        payload = await request.json()
-    except Exception:
-        return JSONResponse(status_code=400, content={"success": False, "error": "Invalid JSON payload"})
-
-    plan_id = payload.get("id")
-    if not plan_id:
-        return JSONResponse(status_code=400, content={"success": False, "error": "Missing plan id"})
-
-    try:
-        update_payload = {
-            "plan_name": payload.get("plan_name"),
-            "plan_heading": payload.get("plan_heading"),
-            "plan_subheading": payload.get("plan_subheading"),
-            "price_inr": payload.get("price_inr"),
-            "discount_percent": payload.get("discount_percent"),
-            "features_heading_1": payload.get("features_heading_1"),
-            "features_list_1": payload.get("features_list_1") or [],
-            "features_heading_2": payload.get("features_heading_2"),
-            "features_list_2": payload.get("features_list_2") or [],
-            "button_text": payload.get("button_text"),
-            "button_action": payload.get("button_action"),
-            "button_url": payload.get("button_url"),
-            "show_terms": bool(payload.get("show_terms", False)),
-            "is_popular": bool(payload.get("is_popular", False)),
-            "display_order": payload.get("display_order"),
-            "is_active": bool(payload.get("is_active", False)),
-            "card_bg_color": payload.get("card_bg_color"),
-            "badge_bg_color": payload.get("badge_bg_color"),
-            "badge_text_color": payload.get("badge_text_color"),
-            "badge_text": payload.get("badge_text"),
-            "price_note": payload.get("price_note"),
-            "updated_at": datetime.now().isoformat(),
-        }
-
-        result = (
-            supabase
-            .table("pricing_plans")
-            .update(update_payload)
-            .eq("id", plan_id)
-            .execute()
-        )
-
-        return {"success": True, "updated": len(result.data or []), "plan_id": plan_id}
-    except Exception as e:
-        print(f"❌ Error updating pricing plan {plan_id}: {str(e)}")
-        traceback.print_exc()
-        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
-
-
 def admin_redirect(status: str, message: str) -> RedirectResponse:
     query = urlencode({"status": status, "message": message})
     return RedirectResponse(f"/admin/dashboard?{query}", status_code=302)
@@ -1079,6 +1008,8 @@ async def create_pricing_plan(
     plan_heading: str = Form(...),
     plan_subheading: str = Form(default=""),
     price_inr: str = Form(default=""),
+    price_usd: str = Form(default=""),
+    price_aed: str = Form(default=""),
     discount_percent: str = Form(default="0"),
     features_heading_1: str = Form(default=""),
     features_list_1: str = Form(default="[]"),
@@ -1086,7 +1017,7 @@ async def create_pricing_plan(
     features_list_2: str = Form(default="[]"),
     button_text: str = Form(...),
     price_note: str = Form(default=""),
-    button_url: str = Form(default="/about#contact-section"),
+    button_url: str = Form(default="/contact#contact-section"),
     custom_button_url: str = Form(default=""),
     show_terms: str = Form(default=""),
     is_popular: str = Form(default=""),
@@ -1103,17 +1034,25 @@ async def create_pricing_plan(
         if selected_button_url == "__custom__":
             selected_button_url = custom_button_url.strip()
         if not selected_button_url:
-            selected_button_url = "/about#contact-section"
+            selected_button_url = "/contact#contact-section"
 
-        parsed_price = None
+        parsed_price_inr = None
         if price_inr.strip() != "":
-            parsed_price = float(price_inr)
+            parsed_price_inr = float(price_inr)
+        parsed_price_usd = None
+        if price_usd.strip() != "":
+            parsed_price_usd = float(price_usd)
+        parsed_price_aed = None
+        if price_aed.strip() != "":
+            parsed_price_aed = float(price_aed)
 
         payload = {
             "plan_name": plan_name.strip(),
             "plan_heading": plan_heading.strip(),
             "plan_subheading": plan_subheading.strip(),
-            "price_inr": parsed_price,
+            "price_inr": parsed_price_inr,
+            "price_usd": parsed_price_usd,
+            "price_aed": parsed_price_aed,
             "discount_percent": float(discount_percent or 0),
             "features_heading_1": features_heading_1.strip(),
             "features_list_1": parse_json_list(features_list_1),
@@ -1148,6 +1087,8 @@ async def update_pricing_plan(
     plan_heading: str = Form(...),
     plan_subheading: str = Form(default=""),
     price_inr: str = Form(default=""),
+    price_usd: str = Form(default=""),
+    price_aed: str = Form(default=""),
     discount_percent: str = Form(default="0"),
     features_heading_1: str = Form(default=""),
     features_list_1: str = Form(default="[]"),
@@ -1155,7 +1096,7 @@ async def update_pricing_plan(
     features_list_2: str = Form(default="[]"),
     button_text: str = Form(...),
     price_note: str = Form(default=""),
-    button_url: str = Form(default="/about#contact-section"),
+    button_url: str = Form(default="/contact#contact-section"),
     custom_button_url: str = Form(default=""),
     show_terms: str = Form(default=""),
     is_popular: str = Form(default=""),
@@ -1172,17 +1113,24 @@ async def update_pricing_plan(
         if selected_button_url == "__custom__":
             selected_button_url = custom_button_url.strip()
         if not selected_button_url:
-            selected_button_url = "/about#contact-section"
-
-        parsed_price = None
+            selected_button_url = "/contact#contact-section"
+        parsed_price_inr = None
         if price_inr.strip() != "":
-            parsed_price = float(price_inr)
+            parsed_price_inr = float(price_inr)
+        parsed_price_usd = None
+        if price_usd.strip() != "":
+            parsed_price_usd = float(price_usd)
+        parsed_price_aed = None
+        if price_aed.strip() != "":
+            parsed_price_aed = float(price_aed)
 
         payload = {
             "plan_name": plan_name.strip(),
             "plan_heading": plan_heading.strip(),
             "plan_subheading": plan_subheading.strip(),
-            "price_inr": parsed_price,
+            "price_inr": parsed_price_inr,
+            "price_usd": parsed_price_usd,
+            "price_aed": parsed_price_aed,
             "discount_percent": float(discount_percent or 0),
             "features_heading_1": features_heading_1.strip(),
             "features_list_1": parse_json_list(features_list_1),

@@ -132,12 +132,13 @@ async def calculate_price(currency: str, amount_in_inr: int | None = None, disco
 
 
 #never remove this function from any route
-async def get_price_context(request: Request):
+async def get_price_context(request: Request, default_currency: str = "INR"):
     """
     Template context helper for prices, including discount.
+    Pass default_currency to override the fallback when no ?currency= param is present.
     """
     try:
-        currency = request.query_params.get("currency", "INR").upper()
+        currency = request.query_params.get("currency", default_currency).upper()
         if currency not in CURRENCY_SYMBOL:
             currency = "INR"
 

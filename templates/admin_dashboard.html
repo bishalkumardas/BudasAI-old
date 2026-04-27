@@ -2507,6 +2507,14 @@
                                     <input type="number" class="form-control" name="price_inr" step="0.01">
                                 </div>
                                 <div class="form-group">
+                                    <label>Price USD (blank for custom)</label>
+                                    <input type="number" class="form-control" name="price_usd" step="0.01">
+                                </div>
+                                <div class="form-group">
+                                    <label>Price AED (blank for custom)</label>
+                                    <input type="number" class="form-control" name="price_aed" step="0.01">
+                                </div>
+                                <div class="form-group">
                                     <label>Discount %</label>
                                     <input type="number" class="form-control" name="discount_percent" step="0.01" value="0">
                                 </div>
@@ -2529,10 +2537,9 @@
                                 <div class="form-group">
                                     <label>Button URL</label>
                                     <select class="form-select" id="plan-button-url" name="button_url" onchange="togglePricingCustomUrl('')">
+                                        <option value="/contact" selected>/contact (Contact Page)</option>
+                                        <option value="/services">/services (Services &amp; Pricing)</option>
                                         <option value="/download-guide">Download Free PDF (signed URL flow)</option>
-                                        <option value="/product-detail">/product-detail</option>
-                                        <option value="/premium">/premium</option>
-                                        <option value="/premium" selected>/premium</option>
                                         <option value="__custom__">Custom URL</option>
                                     </select>
                                 </div>
@@ -2600,7 +2607,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Plan</th><th>Price INR</th><th>Popular</th><th>Button URL</th><th>Status</th>
+                                <th>Plan</th><th>Price INR</th><th>Price USD</th><th>Price AED</th><th>Popular</th><th>Button URL</th><th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -2609,6 +2616,8 @@
                             <tr>
                                 <td><strong>{{ plan.plan_heading }}</strong><div style="font-size:12px;color:var(--muted)">{{ plan.plan_name }}</div></td>
                                 <td>{{ plan.price_inr if plan.price_inr is not none else 'Custom' }}</td>
+                                <td>{{ plan.price_usd if plan.price_usd is not none else 'Custom' }}</td>
+                                <td>{{ plan.price_aed if plan.price_aed is not none else 'Custom' }}</td>
                                 <td>{% if plan.is_popular %}<span class="badge badge-green">Yes</span>{% else %}<span class="badge badge-red">No</span>{% endif %}</td>
                                 <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">{{ plan.button_url }}</td>
                                 <td>{% if plan.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-red">Inactive</span>{% endif %}</td>
@@ -2638,6 +2647,8 @@
                                         data-plan-heading="{{ plan.plan_heading }}"
                                         data-plan-subheading="{{ plan.plan_subheading or '' }}"
                                         data-price="{{ plan.price_inr if plan.price_inr is not none else '' }}"
+                                        data-price-usd="{{ plan.price_usd if plan.price_usd is not none else '' }}"
+                                        data-price-aed="{{ plan.price_aed if plan.price_aed is not none else '' }}"
                                         data-discount="{{ plan.discount_percent or 0 }}"
                                         data-features-heading-1="{{ plan.features_heading_1 or '' }}"
                                         data-features-list-1='{{ plan.features_list_1 | tojson | safe }}'
@@ -2645,7 +2656,7 @@
                                         data-features-list-2='{{ plan.features_list_2 | tojson | safe }}'
                                         data-button-text="{{ plan.button_text or '' }}"
                                         data-price-note="{{ plan.price_note or '' }}"
-                                        data-button-url="{{ plan.button_url or '/premium' }}"
+                                        data-button-url="{{ plan.button_url or '/contact' }}"
                                         data-show-terms="{{ plan.show_terms }}"
                                         data-is-popular="{{ plan.is_popular }}"
                                         data-display-order="{{ plan.display_order or 0 }}"
@@ -2662,6 +2673,8 @@
                                 <div class="form-group"><label>Plan Heading</label><input type="text" class="form-control" id="edit-plan-heading" name="plan_heading" required></div>
                                 <div class="form-group form-full"><label>Plan Subheading</label><input type="text" class="form-control" id="edit-plan-subheading" name="plan_subheading"></div>
                                 <div class="form-group"><label>Price INR</label><input type="number" class="form-control" id="edit-plan-price" name="price_inr" step="0.01"></div>
+                                <div class="form-group"><label>Price USD</label><input type="number" class="form-control" id="edit-plan-price-usd" name="price_usd" step="0.01"></div>
+                                <div class="form-group"><label>Price AED</label><input type="number" class="form-control" id="edit-plan-price-aed" name="price_aed" step="0.01"></div>
                                 <div class="form-group"><label>Discount %</label><input type="number" class="form-control" id="edit-plan-discount" name="discount_percent" step="0.01"></div>
                                 <div class="form-group"><label>Display Order</label><input type="number" class="form-control" id="edit-plan-display-order" name="display_order" min="0"></div>
                                 <div class="form-group"><label>Badge Text</label><input type="text" class="form-control" id="edit-plan-badge-text" name="badge_text"></div>
@@ -2670,10 +2683,9 @@
                                 <div class="form-group">
                                     <label>Button URL</label>
                                     <select class="form-select" id="edit-plan-button-url" name="button_url" onchange="togglePricingCustomUrl('edit-')">
+                                        <option value="/contact">/contact (Contact Page)</option>
+                                        <option value="/services">/services (Services &amp; Pricing)</option>
                                         <option value="/download-guide">Download Free PDF (signed URL flow)</option>
-                                        <option value="/product-detail">/product-detail</option>
-                                        <option value="/premium">/premium</option>
-                                        <option value="/premium">/premium</option>
                                         <option value="__custom__">Custom URL</option>
                                     </select>
                                 </div>
@@ -3208,6 +3220,8 @@ function populatePricingForm() {
     document.getElementById('edit-plan-heading').value = getData('planHeading', 'plan-heading', '');
     document.getElementById('edit-plan-subheading').value = getData('planSubheading', 'plan-subheading', '');
     document.getElementById('edit-plan-price').value = getData('price', 'price', '');
+    document.getElementById('edit-plan-price-usd').value = getData('priceUsd', 'price-usd', '');
+    document.getElementById('edit-plan-price-aed').value = getData('priceAed', 'price-aed', '');
     document.getElementById('edit-plan-discount').value = getData('discount', 'discount', 0);
     document.getElementById('edit-plan-features-heading-1').value = getData('featuresHeading1', 'features-heading-1', '');
     document.getElementById('edit-plan-features-list-1').value = toPrettyJson(getData('featuresList1', 'features-list-1', '[]'));
@@ -3215,10 +3229,10 @@ function populatePricingForm() {
     document.getElementById('edit-plan-features-list-2').value = toPrettyJson(getData('featuresList2', 'features-list-2', '[]'));
     document.getElementById('edit-plan-button-text').value = getData('buttonText', 'button-text', '');
     document.getElementById('edit-plan-price-note').value = getData('priceNote', 'price-note', '');
-    const existingButtonUrl = getData('buttonUrl', 'button-url', '/premium');
+    const existingButtonUrl = getData('buttonUrl', 'button-url', '/contact');
     const editButtonUrlSelect = document.getElementById('edit-plan-button-url');
     const editCustomButtonUrl = document.getElementById('edit-plan-custom-button-url');
-    const knownButtonUrls = ['/download-guide', '/product-detail', '/premium'];
+    const knownButtonUrls = ['/download-guide', '/contact', '/services'];
 
     if (knownButtonUrls.includes(existingButtonUrl)) {
         editButtonUrlSelect.value = existingButtonUrl;

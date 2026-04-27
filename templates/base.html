@@ -246,13 +246,13 @@
                     <a class="nav-item nav-link {% if request.url.path == '/story' %}active{% endif %}"
                         href="/story">Agency Story</a>
                     <a class="nav-item nav-link {% if request.url.path == '/ai-tools' %}active{% endif %}"
-                        href="/ai-tools">AI Rating</a>
-                    <a class="nav-item nav-link {% if request.url.path == '/products' %}active{% endif %}"
-                        href="/products">Services</a>
+                        href="/ai-tools">AI Tools</a>
+                    <a class="nav-item nav-link {% if request.url.path == '/services' %}active{% endif %}"
+                        href="/services">Services</a>
                     <a class="nav-item nav-link {% if request.url.path == '/blog' %}active{% endif %}"
                         href="/blog">Blog</a>
-                    <a class="nav-item nav-link {% if request.url.path == '/about' %}active{% endif %}"
-                        href="/about">Contact</a>
+                    <a class="nav-item nav-link {% if request.url.path == '/about' or request.url.path == '/contact' %}active{% endif %}"
+                        href="/contact">Contact</a>
                     <a href="/client-dashboard" class="premium-btn d-inline-flex align-items-center gap-2" style="text-decoration:none;">
                         Client Dashboard
                     </a>
@@ -544,10 +544,10 @@
                 <div class="footer-links d-flex flex-column align-items-center align-items-lg-start">
                     <a href="/">Home</a>
                     <a href="/story">Agency Story</a>
-                    <a href="/ai-tools">AI Rating</a>
-                    <a href="/products">Services</a>
+                    <a href="/ai-tools">AI Tools</a>
+                    <a href="/services">Services</a>
                     <a href="/blog">Blog</a>
-                    <a href="/about">Contact</a>
+                    <a href="/contact">Contact</a>
                 </div>
             </div>
 

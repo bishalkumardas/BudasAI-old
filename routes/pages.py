@@ -1,10 +1,9 @@
-from datetime import datetime
+﻿from datetime import datetime
 import json
 import re
-# import traceback
-# import httpx
+import traceback
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import  FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from database import supabase
 import os
@@ -13,12 +12,9 @@ try:
     import resend
 except ImportError:
     resend = None
-# from jose import JWTError, jwt
-# from auth import SECRET_KEY, ALGORITHM
-
 
 # pricing utilities
-from utils.currency import get_price_context, calculate_price
+from utils.currency import get_price_context
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -145,18 +141,18 @@ def slugify_tool_name(name: str) -> str:
 def infer_tool_icon(name: str) -> str:
     text = (name or "").strip().lower()
     if "claude" in text:
-        return "🤖"
+        return "ðŸ¤–"
     if "chatgpt" in text or "openai" in text:
-        return "💬"
+        return "ðŸ’¬"
     if "gemini" in text:
-        return "✨"
+        return "âœ¨"
     if "copilot" in text:
-        return "🐙"
+        return "ðŸ™"
     if "perplexity" in text:
-        return "🔍"
+        return "ðŸ”"
     if "canva" in text:
-        return "🎨"
-    return "🤖"
+        return "ðŸŽ¨"
+    return "ðŸ¤–"
 
 
 def _parse_plan_ids(raw_value) -> list:
@@ -245,11 +241,6 @@ def _normalize_benchmarks(raw_benchmarks) -> dict:
         except Exception:
             normalized[key] = value
     return normalized
-
-
-def _normalize_premium_tab_key(raw_tab: str | None) -> str:
-    # All tabs will be normalized to 'compare' - only compare tools are available
-    return 'compare'
 
 
 async def get_entitlement_state(token: str | None) -> dict:
@@ -411,11 +402,11 @@ async def ensure_user_profile_exists(token: str | None) -> None:
 async def home(request: Request):
     route_id = id(request)
     try:
-        # print(f"\n🔵 [HOME ROUTE #{route_id}] Starting...")
+        # print(f"\nðŸ”µ [HOME ROUTE #{route_id}] Starting...")
         
-        # print(f"🔵 [HOME ROUTE #{route_id}] Calling get_price_context...")
+        # print(f"ðŸ”µ [HOME ROUTE #{route_id}] Calling get_price_context...")
         ctx = await get_price_context(request)
-        # print(f"🔵 [HOME ROUTE #{route_id}] Price context: {ctx}")
+        # print(f"ðŸ”µ [HOME ROUTE #{route_id}] Price context: {ctx}")
         
         featured_ai_tools = []
         top_ai_tool = None
@@ -489,7 +480,7 @@ async def home(request: Request):
         except Exception as tools_error:
             print(f"Error loading home AI tools: {tools_error}")
 
-        # print(f"🔵 [HOME ROUTE #{route_id}] Rendering template...")
+        # print(f"ðŸ”µ [HOME ROUTE #{route_id}] Rendering template...")
         response = templates.TemplateResponse(
             "home.html",
             {
@@ -499,12 +490,12 @@ async def home(request: Request):
                 **ctx,
             },
         )
-        # print(f"✅ [HOME ROUTE #{route_id}] Successfully rendered")
+        # print(f"âœ… [HOME ROUTE #{route_id}] Successfully rendered")
         
         return response
     except Exception as e:
         print(f"[ERROR] [HOME ROUTE #{route_id}] Error: {type(e).__name__}: {str(e)}")
-        import traceback
+
         traceback.print_exc()
         
         # Return basic fallback
@@ -519,7 +510,7 @@ async def home(request: Request):
                     "currency": "INR", 
                     "price": 4999, 
                     "adv_price": 14999, 
-                    "symbol": "₹"
+                    "symbol": "â‚¹"
                 }
             )
         except Exception as e2:
@@ -531,111 +522,53 @@ async def home(request: Request):
 
 
 @router.get("/products", response_class=HTMLResponse)
-async def products(request: Request):
+async def products_redirect(request: Request):
+    return RedirectResponse(url="/services", status_code=301)
+
+
+@router.get("/services", response_class=HTMLResponse)
+async def services(request: Request):
     try:
-        # Get currency context
-        ctx = await get_price_context(request)
-        currency = ctx.get('currency', 'INR')
-        
-        # Fetch all pricing plans so inactive ones can be shown as Coming Soon.
+        # Get currency context â€” default to USD for the services/pricing page
+        ctx = await get_price_context(request, default_currency="USD")
+        currency = ctx.get('currency', 'USD')
+
+        # Fetch only active pricing plans.
         plans_response = (
             supabase
             .table("pricing_plans")
             .select(
-                "id,plan_heading,plan_subheading,price_inr,discount_percent,price_note,"
+                "id,plan_heading,plan_subheading,price_inr,price_usd,price_aed,price_note,"
                 "features_heading_1,features_list_1,features_heading_2,features_list_2,"
                 "is_active,is_popular,badge_text,button_text,show_terms,"
                 "card_bg_color,badge_bg_color,badge_text_color,display_order"
             )
+            .eq("is_active", True)
             .order("display_order")
             .execute()
         )
-        
+
+        # Map currency to the correct price column.
+        price_col = {"INR": "price_inr", "USD": "price_usd", "AED": "price_aed"}.get(currency, "price_usd")
+
         if plans_response.data:
             plans = []
             for plan in plans_response.data:
-                # Convert price based on currency
-                price_inr = plan.get('price_inr')
-                plan_discount = plan.get('discount_percent', 0)
-                if plan.get('is_active') and price_inr is not None and price_inr > 0:
-                    from utils.currency import calculate_price
-                    # Pass plan-level discount to calculate_price
-                    converted_price = await calculate_price(currency, int(price_inr), plan_discount)
-                    
-                    # Calculate original price if discount exists
-                    if plan_discount > 0:
-                        original_converted = await calculate_price(currency, int(price_inr / (1 - plan_discount / 100)), 0)
-                        plan['original_price_display'] = original_converted
-                    else:
-                        plan['original_price_display'] = None
-                    
-                    plan['price_display'] = converted_price
-                else:
-                    plan['price_display'] = None
-                    plan['original_price_display'] = None
-                
+                raw = plan.get(price_col)
+                plan['price_display'] = int(raw) if raw is not None else None
+                plan['original_price_display'] = None
                 plans.append(plan)
-            
+
             ctx['plans'] = plans
         else:
             ctx['plans'] = []
         
         return templates.TemplateResponse("products.html", {"request": request, **ctx})
     except Exception as e:
-        print(f"Error in products route: {e}")
-        import traceback
+        print(f"Error in services route: {e}")
+
         traceback.print_exc()
-        return templates.TemplateResponse("products.html", {"request": request, "currency": "INR", "price": 4999, "adv_price": 14999, "symbol": "₹", "plans": []})
-
-
-@router.get("/product-detail", response_class=HTMLResponse)
-async def product_detail(request: Request):
-    # Placeholder route for paid product details flow.
-    # Keeping this route live prevents broken links while detailed page is prepared.
-    return RedirectResponse(url="/products#plans", status_code=302)
-
-
-@router.get("/premium", response_class=HTMLResponse)
-async def premium_page(request: Request):
-    ctx = await get_price_context(request)
-    currency = ctx.get("currency", "INR")
-    plans = []
-
-    try:
-        plan_res = (
-            supabase
-            .table("pricing_plans")
-            .select(
-                "id,plan_name,plan_heading,plan_subheading,price_inr,discount_percent,price_note,"
-                "features_heading_1,features_list_1,features_heading_2,features_list_2,"
-                "is_active,is_popular,badge_text,button_text,button_url,display_order"
-            )
-            .eq("is_active", True)
-            .order("display_order", desc=False)
-            .execute()
-        )
-
-        for plan in (plan_res.data or []):
-            price_inr = plan.get("price_inr")
-            discount = float(plan.get("discount_percent") or 0)
-            if price_inr is not None and float(price_inr or 0) > 0:
-                plan["price_display"] = await calculate_price(currency, int(float(price_inr)), discount)
-                plan["original_price_display"] = await calculate_price(currency, int(float(price_inr)), 0) if discount > 0 else None
-            else:
-                plan["price_display"] = None
-                plan["original_price_display"] = None
-            plans.append(plan)
-    except Exception as e:
-        print(f"Error loading support plans: {e}")
-
-    return templates.TemplateResponse(
-        "request_support.html",
-        {
-            "request": request,
-            "plans": plans,
-            **ctx,
-        },
-    )
+        return templates.TemplateResponse("products.html", {"request": request, "currency": "USD", "price": 229, "adv_price": 149, "symbol": "$", "plans": []})
 
 
 @router.get("/profile", response_class=HTMLResponse)
@@ -858,42 +791,44 @@ async def profile_page(request: Request):
     owned_plan_ids = {str(pid) for pid in plan_ids if pid}
 
     try:
+        currency = ctx.get("currency", "USD")
         upgrades_res = (
             supabase
             .table("pricing_plans")
-            .select("id,plan_name,plan_heading,plan_subheading,price_inr,discount_percent,button_text,is_active,display_order")
+            .select("id,plan_name,plan_heading,plan_subheading,price_inr,price_usd,price_aed,button_text,is_active,display_order")
             .eq("is_active", True)
             .order("display_order")
             .execute()
         )
+
+        currency_symbol_map = {"INR": "â‚¹", "USD": "$", "AED": "Ø¯.Ø¥"}
+        symbol = ctx.get("symbol") or currency_symbol_map.get(currency, "$")
 
         for plan in (upgrades_res.data or []):
             plan_id = str(plan.get("id") or "")
             if not plan_id or plan_id in owned_plan_ids:
                 continue
 
-            price_inr = plan.get("price_inr")
-            plan_discount = plan.get("discount_percent") or 0
             plan_heading = (plan.get("plan_heading") or plan.get("plan_name") or "BudasAI Plan").strip()
             plan_subheading = (plan.get("plan_subheading") or "Unlock more workflows and premium support.").strip()
-
-            original_price_display = None
-            price_display = None
             price_label = "Custom"
 
-            if price_inr is not None:
-                try:
-                    numeric_price = float(price_inr)
-                    if numeric_price == 0:
+            try:
+                if currency == "USD":
+                    raw = plan.get("price_usd")
+                elif currency == "AED":
+                    raw = plan.get("price_aed")
+                else:
+                    raw = plan.get("price_inr")
+
+                if raw is not None:
+                    numeric = float(raw)
+                    if numeric == 0:
                         price_label = "Free"
-                    elif numeric_price > 0:
-                        price_display = await calculate_price(ctx.get("currency", "INR"), int(numeric_price), int(plan_discount))
-                        price_label = f"{ctx.get('symbol', '₹')}{price_display}"
-                        if plan_discount and 0 < float(plan_discount) < 100:
-                            base_original = int(round(numeric_price / (1 - (float(plan_discount) / 100))))
-                            original_price_display = await calculate_price(ctx.get("currency", "INR"), base_original, 0)
-                except Exception:
-                    price_label = "Custom"
+                    elif numeric > 0:
+                        price_label = f"{symbol}{int(numeric):,}"
+            except Exception:
+                price_label = "Custom"
 
             available_upgrades.append(
                 {
@@ -901,7 +836,6 @@ async def profile_page(request: Request):
                     "name": plan_heading,
                     "subheading": plan_subheading,
                     "price_label": price_label,
-                    "original_price_display": original_price_display,
                     "button_text": (plan.get("button_text") or "Upgrade Now").strip(),
                     "href": f"/plan-action/{plan_id}",
                 }
@@ -1105,14 +1039,14 @@ async def plan_action(request: Request, plan_id: str):
         )
         plan = plan_res.data[0] if plan_res.data else None
         if not plan:
-            return RedirectResponse(url="/products", status_code=303)
+            return RedirectResponse(url="/services", status_code=303)
 
-        target_url = (plan.get("button_url") or "/premium").strip()
+        target_url = (plan.get("button_url") or "/contact").strip()
         if target_url == "/download-guide":
             token = auth_state.get("access_token")
             user = auth_state.get("user")
             if not token or not user:
-                return RedirectResponse(url="/products?login=required", status_code=303)
+                return RedirectResponse(url="/services?login=required", status_code=303)
             response = RedirectResponse(url="/download-guide", status_code=303)
             if auth_state.get("refreshed") and auth_state.get("access_token"):
                 _set_auth_cookies(response, auth_state.get("access_token"), auth_state.get("refresh_token"))
@@ -1121,21 +1055,16 @@ async def plan_action(request: Request, plan_id: str):
         return RedirectResponse(url=target_url, status_code=303)
     except Exception as e:
         print(f"Error in /plan-action/{plan_id}: {e}")
-        return RedirectResponse(url="/products", status_code=303)
-
-
-@router.get("/admin", response_class=HTMLResponse)
-async def admin_page(request: Request):
-    try:
-        ctx = await get_price_context(request)
-        return templates.TemplateResponse("admin.html", {"request": request, **ctx})
-    except Exception as e:
-        print(f"Error in admin route: {e}")
-        return templates.TemplateResponse("admin.html", {"request": request, "currency": "INR", "price": 4999, "adv_price": 14999, "symbol": "₹"})
+        return RedirectResponse(url="/services", status_code=303)
 
 
 @router.get("/about")
-async def about(request:Request):
+async def about_redirect(request: Request):
+    return RedirectResponse(url="/contact", status_code=301)
+
+
+@router.get("/contact")
+async def contact_page(request: Request):
     try:
         ctx = await get_price_context(request)
         
@@ -1145,31 +1074,15 @@ async def about(request:Request):
         
         return templates.TemplateResponse("about.html", {"request": request, **ctx, "ai_tools_count": ai_tools_count})
     except Exception as e:
-        print(f"Error in about route: {e}")
-        return templates.TemplateResponse("about.html", {"request": request, "currency": "INR", "price": 4999, "adv_price": 14999, "symbol": "₹", "ai_tools_count": 0})
-
-
-
-# SECRET_KEY = "SUPER_SECRET_ADMIN_KEY"
-# ALGORITHM = "HS256"
-
-# def check_auth(request: Request):
-#     token = request.cookies.get("admin_token")
-#     if not token:
-#         return False
-#     try:
-#         # This MUST use the same SECRET_KEY as auth.py
-#         jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-#         return True
-#     except:
-#         return False
+        print(f"Error in contact route: {e}")
+        return templates.TemplateResponse("about.html", {"request": request, "currency": "USD", "symbol": "$", "ai_tools_count": 0})
 
 
 @router.get("/download-guide")
 async def download_guide(request: Request):
     auth_state = resolve_auth_from_cookies(request)
     if not auth_state.get("user"):
-        return RedirectResponse(url="/products?login=required", status_code=303)
+        return RedirectResponse(url="/services?login=required", status_code=303)
 
     try:
         # Read filename from site_settings so admin can change it without redeploy
@@ -1218,9 +1131,9 @@ async def story(request: Request):
         return templates.TemplateResponse("story.html", {"request": request, "stories": sanitized, **ctx})
     except Exception as e:
         print(f"Error in story route: {e}")
-        import traceback
+
         traceback.print_exc()
-        return templates.TemplateResponse("story.html", {"request": request, "stories": [], "currency": "INR", "price": 4999, "adv_price": 14999, "symbol": "₹"})
+        return templates.TemplateResponse("story.html", {"request": request, "stories": [], "currency": "USD", "symbol": "$"})
 
 
 @router.get("/ai-tools", response_class=HTMLResponse)
@@ -1283,7 +1196,7 @@ async def ai_tools_rating(request: Request):
             if not row.get("ai_tool_id"):
                 continue
             tool_usecases_by_id.setdefault(row.get("ai_tool_id"), []).append({
-                "icon": row.get("icon") or "📌",
+                "icon": row.get("icon") or "ðŸ“Œ",
                 "title": row.get("title") or "Use Case",
                 "desc": row.get("description") or "Data not updated yet",
             })
@@ -1335,7 +1248,7 @@ async def ai_tools_rating(request: Request):
             if not pricing:
                 pricing = [{"name": "Plan", "price": "Data not updated yet", "desc": "Data not updated yet"}]
 
-            usecases = tool_usecases_by_id.get(tool_id) or [{"icon": "📌", "title": "Use Case", "desc": "Data not updated yet"}]
+            usecases = tool_usecases_by_id.get(tool_id) or [{"icon": "ðŸ“Œ", "title": "Use Case", "desc": "Data not updated yet"}]
             pros = details.get("pros") if isinstance(details.get("pros"), list) and details.get("pros") else [t.get("best_for") or "Data not updated yet"]
             cons = details.get("cons") if isinstance(details.get("cons"), list) and details.get("cons") else ["Data not updated yet"]
             
@@ -1448,7 +1361,7 @@ async def ai_tool_detail(request: Request, tool_slug: str):
     overall = round(sum(scores.values()) / len(scores), 1) if scores else 0.0
 
     stars_count = max(1, min(5, round(overall / 2)))
-    stars_text = "★" * stars_count + "☆" * (5 - stars_count)
+    stars_text = "â˜…" * stars_count + "â˜†" * (5 - stars_count)
 
     if overall >= 8.5:
         verdict_text = "Excellent - highly recommended"
@@ -1582,7 +1495,7 @@ async def ai_tool_detail(request: Request, tool_slug: str):
     if benchmarks:
         benchmark_avg = round(sum(item["score"] for item in benchmarks) / len(benchmarks), 1)
         benchmark_stars_count = max(1, min(5, round(benchmark_avg / 2)))
-        benchmark_stars = "★" * benchmark_stars_count + "☆" * (5 - benchmark_stars_count)
+        benchmark_stars = "â˜…" * benchmark_stars_count + "â˜†" * (5 - benchmark_stars_count)
         if benchmark_avg >= 8.5:
             benchmark_verdict = "Excellent across all benchmarks"
         elif benchmark_avg >= 7.0:
@@ -1593,7 +1506,7 @@ async def ai_tool_detail(request: Request, tool_slug: str):
             benchmark_verdict = "Below average benchmark performance"
     else:
         benchmark_avg = "N/A"
-        benchmark_stars = "☆☆☆☆☆"
+        benchmark_stars = "â˜†â˜†â˜†â˜†â˜†"
         benchmark_verdict = "Data not updated yet"
 
     mmlu_score = benchmarks_data.get("MMLU")
@@ -1763,7 +1676,7 @@ async def blog(request: Request, page: int = 1, category: str = "all"):
 
     except Exception as e:
         print(f"[ERROR] in blog route: {e}")  
-        import traceback
+
         traceback.print_exc()
 
         ctx = await get_price_context(request)
@@ -2104,7 +2017,7 @@ async def contact(request: Request):
                 status_code=503,
             )
         print(f"[ERROR] Contact form error: {e}")
-        import traceback
+
         traceback.print_exc()
         return JSONResponse(
             {"success": False, "message": "An unexpected error occurred. Please try again later."},
@@ -2123,10 +2036,3 @@ async def term_condition(request: Request):
             "now": datetime.now().strftime("%B %d, %Y")
         }
     )
-@router.get("/ads.txt")
-async def ads():
-    return FileResponse("ads.txt", media_type="text/plain")
-
-# @router.get("/download-guide")
-# async def download_guide():
-#     return {"status": "Route is definitely registered!"}
